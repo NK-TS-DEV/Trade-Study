@@ -1,93 +1,82 @@
-# Task20
+# Trade&Study — Навчальна Крипто-Платформа
 
+**Trade&Study** — це сучасний веб-сервіс, розроблений на FastAPI. Він допомагає трейдерам-початківцям розбиратися в крипторинку за допомогою технічного аналізу, автоматизованих стратегій, розумних сповіщень у реальному часі та інтегрованого штучного інтелекту (AI).
 
+---
 
-## Getting started
+##  Основний Функціонал
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+1. **Ринкові дані в реальному часі:** Інтеграція з **Binance API** для отримання актуальних цін, добових максимумів/мінімумів та обсягів торгів.
+2. **Технічні стратегії (Strategy Engine):** Фоновий прорахунок популярних індикаторів (**RSI**, **MACD**) через Celery Worker та генерація торгових сигналів (`BUY` / `SELL` / `HOLD`).
+3. **Розумні сповіщення (WebSockets + Redis):** Миттєві WebSocket-пуші про зміну сигналів стратегій та досягнення користувацьких лімітів цін (Price Alerts).
+4. **AI-Асистент (GPT/Gemini):** Генерація персоналізованих порад та розбору ринкової ситуації для кожної монети.
+5. **Інформаційний фон:** Агрегація актуальних новин криптосвіту з **CryptoPanic API** з автоматичною прив'язкою до конкретних монет.
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+---
 
-## Add your files
+## Технологічний Стек
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+* **Backend:** FastAPI (Python 3.11+, асинхронність, SQLAlchemy, Uvicorn)
+* **Database:** PostgreSQL (основне сховище даних)
+* **Caching & Real-Time:** Redis (брокер для Celery + Pub/Sub для WebSocket-повідомлень та кешування відповідей AI)
+* **Background Tasks:** Celery + Celery Beat (планувальник для періодичного оновлення цін, розрахунку стратегій та парсингу новин)
+* **AI Integration:** OpenAI API / Gemini API (аналіз ринкових метрик)
+* **External APIs:** Binance API (ціни), NewsAPI / CryptoPanic (новини)
 
-```
-cd existing_repo
-git remote add origin https://git.foxminded.ua/mentoring1/task20.git
-git branch -M main
-git push -uf origin main
-```
+---
 
-## Integrate with your tools
+##  База Даних (ERD)
 
-* [Set up project integrations](https://git.foxminded.ua/mentoring1/task20/-/settings/integrations)
+База даних  складається з наступних сутностей:
 
-## Collaborate with your team
+* **User:** Дані користувачів (id, email, password_hash, активність, дата створення).
+* **Coin:** Актуальна інформація про монети з Binance (тикер, поточна ціна, high/low, добовий обсяг).
+* **Sub_Coin:** Зв'язуюча таблиця для підписок користувачів на актив, яка також містить налаштування кастомних цінових алертів (`target_price`, `alert_condition`, `is_alert_active`).
+* **Strategy:** Лог розрахунків технічного аналізу (RSI, MACD) та сигналів для кожної монети за часовими мітками (історія для графіків).
+* **News:** Агреговані новини, прив'язані до конкретних монет (унікальність за `url`).
+* **Notification:** Історія надісланих користувачеві пушів (зі статусом `is_read`).
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+---
 
-## Test and Deploy
+## Архітектура Бєкенда (Слой Сервісів / UML)
 
-Use the built-in continuous integration in GitLab.
+У проекті реалізовано патерн **Service Layer**. Бізнес-логіка додатка повністю відокремлена від декларативних моделей бази даних,
+що забезпечує високу тестируемость та відповідність принципам SOLID.
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+*   **UserService:** Реєстрація, авторизація (JWT) та безпека (хешування паролів).
+*   **CoinService:** Отримання списків криптовалют та синхронізація поточних котирувань через Binance API.
+*   **StrategyService:** Математичний движок платформи. Розрахунок `RSI`, `MACD` на основі історичних свічок та винесення торгового вердикту.
+*   **SubCoinService:** Обробка підписок та перевірка поточних цін на пробиття користувацьких лімітів (`check_and_trigger_alerts`).
+*   **NewsService:** Парсинг зовнішніх новин, фільтрація дублікатів.
+*   **NotificationService:** Запис подій у БД та миттєвий пуш у WebSocket-канали через Redis Pub/Sub.
+*   **AIService:** Оркестратор аналітики. Збирає агреговані дані (`Coin`, `Strategy`, `News`), формує промпт для LLM і кешує відповіді у Redis (TTL 15-30 хв).
 
-***
+---
 
-# Editing this README
+##  API Ендпоінти (RESTful & WebSockets)
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+Додаток надає чіткий REST API, задокументований через вбудований Swagger UI (`/docs`). Захищені роути вимагають передачі JWT-токена в заголовку `Authorization`.
 
-## Suggestions for a good README
+### Користувачі (`/api/users`)
+*   `POST /api/users/register` — Реєстрація нового користувача.
+*   `POST /api/users/login` — Авторизація користувача (отримання JWT).
+*   `GET /api/users/me` — Отримання профілю.
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+### Криптовалюти (`/api/coins`)
+*   `GET /api/coins` — Список монет з їхніми цінами.
+*   `GET /api/coins/{symbol}` — Детальна інформація про монету (наприклад, `BTC`).
+*   `GET /api/coins/{symbol}/strategy` — Історія індикаторів та сигналів.
+*   `GET /api/coins/{symbol}/news` — Останні новини по монеті.
 
-## Name
-Choose a self-explaining name for your project.
+### AI Аналітика (`/api/ai`)
+*   `GET /api/ai/advice/{symbol}` — Генерація або отримання з Redis-кешу персоналізованої поради від AI на основі комплексного аналізу.
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+###  Алерти (`/api/alerts`)
+*   `POST /api/alerts/follow/{symbol}` — Підписатися на монету.
+*   `DELETE /api/alerts/unfollow/{symbol}` — Відписатися від монети.
+*   `POST /api/alerts/price` — Створення цінового алерта (`target_price` та `alert_condition`).
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+###  Сповіщення (`/api/notifications`)
+*   `GET /api/notifications` — Історія сповіщень.
+*   `PATCH /api/notifications/{id}/read` — Відмітити як прочитане.
+*   **`WS /ws/notifications`** — **WebSocket-з'єднання** для миттєвих сповіщень.
