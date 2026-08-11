@@ -1,13 +1,18 @@
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
+from app.core.database import init_db
 from app.api.v1.router import api_router
 
-# 1. Створюємо додаток
-app = FastAPI(title="Trade&Study")
+# Автоматичний запуск init_db при старті сервера
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await init_db() # Створює таблиці в БД
+    yield
 
-# 2. Простий перевірочний ендпоінт
+app = FastAPI(title="Trade&Study", lifespan=lifespan)
+
 @app.get("/")
 def home():
     return {"message": "Сервер працює!"}
 
-# 3. Підключаємо твої майбутні роути (авторизацію, юзерів і т.д.)
 app.include_router(api_router, prefix="/api/v1")
