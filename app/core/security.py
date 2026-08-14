@@ -1,1 +1,1 @@
-# SQLAlchemy engine, session maker, Base
+# Хешування паролів (passlib/bcrypt), JWT токени
