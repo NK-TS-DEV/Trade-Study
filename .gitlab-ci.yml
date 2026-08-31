@@ -6,6 +6,7 @@ stages:
 
 variables:
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  PYTHONPATH: "."
 
 cache:
   paths:
@@ -31,6 +32,9 @@ linting-and-types:
 
 testing:
   stage: test
-  extends: .rules_template
+  variables:
+    PYTHONPATH: "."
   script:
-    - pytest
+    - python -m pip install --upgrade pip
+    - pip install -r requirements-dev.txt
+    - python -m pytest

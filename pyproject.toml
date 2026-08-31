@@ -18,3 +18,7 @@ namespace_packages = true
 module = ["app.tests.*", "app.main"]
 disallow_untyped_defs = false
 check_untyped_defs = false
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+pythonpath = ["."]
