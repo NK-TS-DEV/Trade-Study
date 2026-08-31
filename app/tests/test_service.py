@@ -16,7 +16,7 @@ def test_password_hashing():
 @pytest.mark.asyncio
 async def test_service_register_user(db_session):
     service = UserService(db_session)
-    user_in = UserCreate(name="Nik", email="nik@example.com", password="Password123")
+    user_in = UserCreate(name="Nik", email="nik@example.com", password="Password123!")
 
     user = await service.register(user_in)
 
@@ -24,13 +24,13 @@ async def test_service_register_user(db_session):
     assert user.email == "nik@example.com"
     assert user.name == "Nik"
 
-    assert verify_password("Password123", user.password) is True
+    assert verify_password("Password123!", user.password) is True
 
 
 @pytest.mark.asyncio
 async def test_service_get_user_by_email_and_name(db_session):
     service = UserService(db_session)
-    user_in = UserCreate(name="Alex", email="alex@example.com", password="Password123")
+    user_in = UserCreate(name="Alex", email="alex@example.com", password="Password123!")
     await service.register(user_in)
 
     found_by_email = await service.get_user_by_email("alex@example.com")

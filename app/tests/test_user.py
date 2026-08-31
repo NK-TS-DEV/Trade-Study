@@ -8,7 +8,7 @@ async def test_register_user_success(client):
         json={
             "name": "UniqueSuccessUser",
             "email": "unique_success@example.com",
-            "password": "Password123",
+            "password": "Password123!",
         },
     )
     assert response.status_code == 201
@@ -20,7 +20,7 @@ async def test_register_user_success(client):
 async def test_register_user_weak_password(client):
     response = await client.post(
         "/api/v1/users/register",
-        json={"name": "TestUser2", "email": "test2@example.com", "password": "123"},
+        json={"name": "TestUser2", "email": "test2@example.com", "password": "Password123!"},
     )
     assert response.status_code == 422
 
@@ -30,7 +30,7 @@ async def test_register_duplicate_email(client):
     user_data = {
         "name": "TestUser3",
         "email": "duplicate@example.com",
-        "password": "Password123",
+        "password": "Password123!",
     }
     # Перша реєстрація
     await client.post("/api/v1/users/register", json=user_data)
