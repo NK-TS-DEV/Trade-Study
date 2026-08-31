@@ -1,0 +1,36 @@
+image: python:3.11-slim
+
+stages:
+  - lint
+  - test
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+
+cache:
+  paths:
+    - .cache/pip/
+
+before_script:
+  - python -m pip install --upgrade pip
+  - pip install -r requirements-dev.txt
+
+.rules_template:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_BRANCH == "dev"
+
+linting-and-types:
+  stage: lint
+  extends: .rules_template
+  script:
+    - ruff check .
+    - ruff format --check .
+    - mypy .
+
+testing:
+  stage: test
+  extends: .rules_template
+  script:
+    - pytest

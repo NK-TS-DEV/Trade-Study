@@ -1,6 +1,7 @@
 import pytest
+
+from app.modules.users.schemas import UserCreate
 from app.modules.users.services import UserService, get_password_hash, verify_password
-from app.modules.users.schemas import UserCreat
 
 
 def test_password_hashing():
@@ -15,7 +16,7 @@ def test_password_hashing():
 @pytest.mark.asyncio
 async def test_service_register_user(db_session):
     service = UserService(db_session)
-    user_in = UserCreat(name="Nik", email="nik@example.com", password="Password123")
+    user_in = UserCreate(name="Nik", email="nik@example.com", password="Password123")
 
     user = await service.register(user_in)
 
@@ -29,7 +30,7 @@ async def test_service_register_user(db_session):
 @pytest.mark.asyncio
 async def test_service_get_user_by_email_and_name(db_session):
     service = UserService(db_session)
-    user_in = UserCreat(name="Alex", email="alex@example.com", password="Password123")
+    user_in = UserCreate(name="Alex", email="alex@example.com", password="Password123")
     await service.register(user_in)
 
     found_by_email = await service.get_user_by_email("alex@example.com")

@@ -11,21 +11,22 @@
 # - change_password(old_password,new_password)->new_password
 
 
+import bcrypt
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
+
 from app.modules.users.models import User
-from app.modules.users.schemas import UserCreat
-import bcrypt
+from app.modules.users.schemas import UserCreate
 
 
 def get_password_hash(password: str) -> str:
-    pwd_bytes = password.encode('utf-8')
+    pwd_bytes = password.encode("utf-8")
     salt = bcrypt.gensalt()
-    return bcrypt.hashpw(pwd_bytes, salt).decode('utf-8')
+    return bcrypt.hashpw(pwd_bytes, salt).decode("utf-8")
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return bcrypt.checkpw(plain_password.encode('utf-8'), hashed_password.encode('utf-8'))
+    return bcrypt.checkpw(plain_password.encode("utf-8"), hashed_password.encode("utf-8"))
 
 
 class UserService:
@@ -44,10 +45,10 @@ class UserService:
 
         return res.scalar_one_or_none()
 
-    async def register(self, user_data:UserCreat)->User:
+    async def register(self, user_data: UserCreate) -> User:
         hashed_password = get_password_hash(user_data.password)
 
-        db_user = User(email = user_data.email,name = user_data.name,password = hashed_password)
+        db_user = User(email=user_data.email, name=user_data.name, password=hashed_password)
 
         self.session.add(db_user)
         await self.session.commit()
@@ -55,7 +56,4 @@ class UserService:
 
         return db_user
 
-
-
-    async def login(self, user_data):
-        ...
+    async def login(self, user_data): ...

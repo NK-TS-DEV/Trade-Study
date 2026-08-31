@@ -4,9 +4,10 @@ from pydantic import BaseModel, EmailStr, field_validator
 #
 # UserCreate — що очікуємо від клієнта при реєстрації (email, password).
 
-class UserCreat(BaseModel):
+
+class UserCreate(BaseModel):
     name: str
-    email:EmailStr
+    email: EmailStr
     password: str
 
     @field_validator("password")
@@ -14,9 +15,8 @@ class UserCreat(BaseModel):
     def validate_password(cls, password: str) -> str:
         special_chars = set("!@#$%^&*()[]{}")
 
-
-        if any(c in special_chars for c in password):
-            raise ValueError("Password must not contain any special characters")
+        if not any(c in special_chars for c in password):
+            raise ValueError("Password must contain at least one special character")
 
         if not any(char.isdigit() for char in password):
             raise ValueError("password must contain at least one number")
@@ -27,13 +27,14 @@ class UserCreat(BaseModel):
         if not any(char.islower() for char in password):
             raise ValueError("Password must contain at least one lowercase character")
 
-
         return password
+
 
 #
 # UserRead — що повертаємо клієнту у відповідь (id, email, is_active, без пароля!).
 #
 # Навіщо: Валідація вхідного JSON та захист від витоку чутливих даних (як-от хеші паролів).
+
 
 class UserRead(BaseModel):
     id: int
