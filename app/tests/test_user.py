@@ -20,7 +20,7 @@ async def test_register_user_success(client):
 async def test_register_user_weak_password(client):
     response = await client.post(
         "/api/v1/users/register",
-        json={"name": "TestUser2", "email": "test2@example.com", "password": "Password123!"},
+        json={"name": "TestUser2", "email": "test2@example.com", "password": "Password123"},
     )
     assert response.status_code == 422
 
