@@ -9,7 +9,7 @@ class User(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     email: EmailStr = Field(unique=True, index=True)
     name:str = Field(unique=True,default="User")
-    password: str  = Field(min_length=8, max_length=128)
+    password: str  = Field(min_length=8, max_length=24)
     is_active: bool = Field(default=False)
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 

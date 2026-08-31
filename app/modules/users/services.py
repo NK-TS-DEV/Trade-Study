@@ -14,7 +14,7 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 from app.modules.users.models import User
-from app.modules.users.shemas import UserCreat
+from app.modules.users.schemas import UserCreat
 import bcrypt
 
 

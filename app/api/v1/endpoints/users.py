@@ -3,16 +3,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import Session
 
 from app.core.database import get_async_session
-from app.modules.users import shemas
+from app.modules.users import schemas
 from app.modules.users.services import UserService
-from app.modules.users.shemas import UserCreat,UserRead
+from app.modules.users.schemas import UserCreat,UserRead
 from app.core.database import get_async_session
 # заглушка
 
 
 api_router = APIRouter()
 
-@api_router.post("/register",response_model=shemas.UserRead,status_code=status.HTTP_201_CREATED)
+@api_router.post("/register",response_model=schemas.UserRead,status_code=status.HTTP_201_CREATED)
 async def register_user(user_in:UserCreat
                         ,session:AsyncSession=Depends(get_async_session)):
 

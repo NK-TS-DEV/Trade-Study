@@ -14,8 +14,6 @@ class UserCreat(BaseModel):
     def validate_password(cls, password: str) -> str:
         special_chars = set("!@#$%^&*()[]{}")
 
-        if not (8 <= len(password) <= 24):
-            raise ValueError("Password have to have at least 8 characters and no more 24 characters ")
 
         if any(c in special_chars for c in password):
             raise ValueError("Password must not contain any special characters")

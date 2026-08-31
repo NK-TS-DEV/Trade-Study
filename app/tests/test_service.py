@@ -1,6 +1,6 @@
 import pytest
 from app.modules.users.services import UserService, get_password_hash, verify_password
-from app.modules.users.shemas import UserCreat
+from app.modules.users.schemas import UserCreat
 
 
 def test_password_hashing():
