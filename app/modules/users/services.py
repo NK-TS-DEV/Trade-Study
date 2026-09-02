@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
 from app.modules.users.models import User
-from app.modules.users.schemas import UserCreate
+from app.modules.users.schemas import UserCreate, Userlogin
 
 
 def get_password_hash(password: str) -> str:
@@ -56,4 +56,13 @@ class UserService:
 
         return db_user
 
-    async def login(self, user_data): ...
+    async def login(self, user_data: Userlogin):
+        user = await self.get_user_by_email(user_data.email)
+
+        if not user:
+            raise ValueError("User email does not exist")
+
+        if not verify_password(user_data.password, user.password):
+            raise ValueError("Invalid password")
+
+        return user

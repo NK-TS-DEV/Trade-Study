@@ -41,3 +41,8 @@ class UserRead(BaseModel):
     name: str
     email: EmailStr
     is_active: bool
+
+
+class Userlogin(BaseModel):
+    email: EmailStr
+    password: str
