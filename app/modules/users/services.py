@@ -11,22 +11,12 @@
 # - change_password(old_password,new_password)->new_password
 
 
-import bcrypt
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
+from app.core.security import create_access_token, get_password_hash, verify_password
 from app.modules.users.models import User
-from app.modules.users.schemas import UserCreate
-
-
-def get_password_hash(password: str) -> str:
-    pwd_bytes = password.encode("utf-8")
-    salt = bcrypt.gensalt()
-    return bcrypt.hashpw(pwd_bytes, salt).decode("utf-8")
-
-
-def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return bcrypt.checkpw(plain_password.encode("utf-8"), hashed_password.encode("utf-8"))
+from app.modules.users.schemas import UserCreate, UserLogin
 
 
 class UserService:
@@ -45,6 +35,12 @@ class UserService:
 
         return res.scalar_one_or_none()
 
+    async def get_user_by_id(self, user_id: int) -> User | None:
+        query = select(User).where(User.id == user_id)
+        res = await self.session.execute(query)
+
+        return res.scalar_one_or_none()
+
     async def register(self, user_data: UserCreate) -> User:
         hashed_password = get_password_hash(user_data.password)
 
@@ -56,4 +52,11 @@ class UserService:
 
         return db_user
 
-    async def login(self, user_data): ...
+    async def login(self, user_data: UserLogin) -> str | None:
+        user = await self.get_user_by_email(user_data.email)
+
+        if not user or not verify_password(user_data.password, user.password):
+            raise ValueError("Invalid email or password")
+
+        access_token = create_access_token(data={"sub": str(user.id), "email": user.email})
+        return access_token

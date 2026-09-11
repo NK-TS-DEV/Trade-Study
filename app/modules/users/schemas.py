@@ -1,25 +1,26 @@
-from pydantic import BaseModel, EmailStr, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
-# Що робить: Описує структури даних для вхідних та вихідних запитів (DTO):
-#
-# UserCreate — що очікуємо від клієнта при реєстрації (email, password).
+# Додаємо простішу регулярку або залишаємо перевірки у валідаторі
+PASSWORD_REGEX = r"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()\[\]{}]).+$"
 
 
 class UserCreate(BaseModel):
     name: str
     email: EmailStr
-    password: str
+    password: str = Field(min_length=8, max_length=24, pattern=PASSWORD_REGEX)
 
     @field_validator("password")
     @classmethod
     def validate_password(cls, password: str) -> str:
-        special_chars = set("!@#$%^&*()[]{}")
+        # Краще покласти перевірку спецсимволів у чистий Python,
+        # раз уже є кастомний валідатор:
+        special_chars = "!@#$%^&*()[]{}"
 
         if not any(c in special_chars for c in password):
             raise ValueError("Password must contain at least one special character")
 
         if not any(char.isdigit() for char in password):
-            raise ValueError("password must contain at least one number")
+            raise ValueError("Password must contain at least one number")
 
         if not any(char.isupper() for char in password):
             raise ValueError("Password must contain at least one uppercase character")
@@ -30,14 +31,18 @@ class UserCreate(BaseModel):
         return password
 
 
-#
-# UserRead — що повертаємо клієнту у відповідь (id, email, is_active, без пароля!).
-#
-# Навіщо: Валідація вхідного JSON та захист від витоку чутливих даних (як-от хеші паролів).
-
-
 class UserRead(BaseModel):
     id: int
     name: str
     email: EmailStr
     is_active: bool
+
+
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
