@@ -16,7 +16,7 @@ from sqlmodel import select
 
 from app.core.security import create_access_token, get_password_hash, verify_password
 from app.modules.users.models import User
-from app.modules.users.schemas import UserCreate, Userlogin
+from app.modules.users.schemas import UserCreate, UserLogin
 
 
 class UserService:
@@ -52,7 +52,7 @@ class UserService:
 
         return db_user
 
-    async def login(self, user_data: Userlogin):
+    async def login(self, user_data: UserLogin) -> str | None:
         user = await self.get_user_by_email(user_data.email)
 
         if not user or not verify_password(user_data.password, user.password):

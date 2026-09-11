@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_current_user
 from app.core.database import get_async_session
 from app.modules.users.models import User
-from app.modules.users.schemas import Token, UserCreate, Userlogin, UserRead
+from app.modules.users.schemas import Token, UserCreate, UserLogin, UserRead
 from app.modules.users.services import UserService
 
 api_router = APIRouter()
@@ -44,7 +44,7 @@ async def login_user(
     session: AsyncSession = Depends(get_async_session),
 ):
     service = UserService(session)
-    user_login_data = Userlogin(email=form_data.username, password=form_data.password)
+    user_login_data = UserLogin(email=form_data.username, password=form_data.password)
     try:
         token = await service.login(user_login_data)
         return Token(access_token=token, token_type="bearer")
