@@ -5,7 +5,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_current_user
 from app.core.database import get_async_session
 from app.modules.users.models import User
-from app.modules.users.schemas import Token, UserCreate, UserLogin, UserRead
+from app.modules.users.schemas import (
+    ChangePasswordSchema,
+    LogoutResponse,
+    Token,
+    UserCreate,
+    UserLogin,
+    UserRead,
+)
 from app.modules.users.services import UserService
 
 api_router = APIRouter()
@@ -54,3 +61,30 @@ async def login_user(
             detail=str(e),
             headers={"WWW-Authenticate": "Bearer"},
         ) from e
+
+
+@api_router.post("/change-password", status_code=status.HTTP_200_OK)
+async def change_password(
+    body: ChangePasswordSchema,
+    current_user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_async_session),
+):
+    service = UserService(session)
+    try:
+        await service.change_password(user=current_user, data=body)
+        return {"detail": "Password successfully changed"}
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e),
+        ) from e
+
+
+@api_router.post("/logout", response_model=LogoutResponse)
+async def logout_user(
+    current_user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_async_session),
+):
+    service = UserService(session)
+    await service.logout(current_user)
+    return LogoutResponse(message="Successfully logged out")

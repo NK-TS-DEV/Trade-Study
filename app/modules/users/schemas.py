@@ -1,6 +1,5 @@
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
-# Додаємо простішу регулярку або залишаємо перевірки у валідаторі
 PASSWORD_REGEX = r"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()\[\]{}]).+$"
 
 
@@ -12,8 +11,6 @@ class UserCreate(BaseModel):
     @field_validator("password")
     @classmethod
     def validate_password(cls, password: str) -> str:
-        # Краще покласти перевірку спецсимволів у чистий Python,
-        # раз уже є кастомний валідатор:
         special_chars = "!@#$%^&*()[]{}"
 
         if not any(c in special_chars for c in password):
@@ -46,3 +43,19 @@ class UserLogin(BaseModel):
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
+
+class ChangePasswordSchema(BaseModel):
+    old_password: str
+    new_password: str
+    confirm_password: str
+
+    @model_validator(mode="after")
+    def verify_passwords_match(self):
+        if self.new_password != self.confirm_password:
+            raise ValueError("New passwords do not match")
+        return self
+
+
+class LogoutResponse(BaseModel):
+    message: str = "Successfully logged out"

@@ -9,14 +9,12 @@
 # get_password_hash
 # get_userbyeemail +
 # - change_password(old_password,new_password)->new_password
-
-
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
 from app.core.security import create_access_token, get_password_hash, verify_password
 from app.modules.users.models import User
-from app.modules.users.schemas import UserCreate, UserLogin
+from app.modules.users.schemas import ChangePasswordSchema, UserCreate, UserLogin
 
 
 class UserService:
@@ -60,3 +58,20 @@ class UserService:
 
         access_token = create_access_token(data={"sub": str(user.id), "email": user.email})
         return access_token
+
+    async def change_password(self, user: User, data: ChangePasswordSchema) -> None:
+        if not verify_password(data.old_password, user.hashed_password):
+            raise ValueError("Incorrect old password")
+
+        if data.old_password == data.new_password:
+            raise ValueError("New password cannot be the same as the old password")
+
+        new_hashed_password = get_password_hash(data.new_password)
+
+        user.hashed_password = new_hashed_password
+        self.session.add(user)
+        await self.session.commit()
+        await self.session.refresh(user)
+
+    async def logout(self, user: User) -> None:
+        pass
