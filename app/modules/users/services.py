@@ -60,7 +60,7 @@ class UserService:
         return access_token
 
     async def change_password(self, user: User, data: ChangePasswordSchema) -> None:
-        if not verify_password(data.old_password, user.hashed_password):
+        if not verify_password(data.old_password, user.password):
             raise ValueError("Incorrect old password")
 
         if data.old_password == data.new_password:
