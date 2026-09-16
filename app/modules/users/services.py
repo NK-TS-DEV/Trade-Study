@@ -82,7 +82,7 @@ class UserService:
                     status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token type"
                 )
 
-            user_id: str = payload.get("sub")
+            user_id: str | None = payload.get("sub")
             if user_id is None:
                 raise HTTPException(
                     status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token payload"
@@ -115,7 +115,7 @@ class UserService:
 
         new_hashed_password = get_password_hash(data.new_password)
 
-        user.hashed_password = new_hashed_password
+        user.password = new_hashed_password
         self.session.add(user)
         await self.session.commit()
         await self.session.refresh(user)
