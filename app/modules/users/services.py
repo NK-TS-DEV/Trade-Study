@@ -9,12 +9,20 @@
 # get_password_hash
 # get_userbyeemail +
 # - change_password(old_password,new_password)->new_password
+import jwt
+from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
-from app.core.security import create_access_token, get_password_hash, verify_password
+from app.core.config import settings
+from app.core.security import (
+    create_access_token,
+    create_refresh_token,
+    get_password_hash,
+    verify_password,
+)
 from app.modules.users.models import User
-from app.modules.users.schemas import ChangePasswordSchema, UserCreate, UserLogin
+from app.modules.users.schemas import ChangePasswordSchema, Token, UserCreate, UserLogin
 
 
 class UserService:
@@ -50,14 +58,53 @@ class UserService:
 
         return db_user
 
-    async def login(self, user_data: UserLogin) -> str | None:
+    async def login(self, user_data: UserLogin) -> Token:
         user = await self.get_user_by_email(user_data.email)
 
         if not user or not verify_password(user_data.password, user.password):
             raise ValueError("Invalid email or password")
 
-        access_token = create_access_token(data={"sub": str(user.id), "email": user.email})
-        return access_token
+        payload = {"sub": str(user.id), "email": user.email}
+
+        access_token = create_access_token(data=payload)
+        refresh_token = create_refresh_token(data=payload)
+
+        return Token(access_token=access_token, refresh_token=refresh_token, token_type="bearer")
+
+    async def refresh_tokens(self, refresh_token: str) -> Token:
+        try:
+            payload = jwt.decode(
+                refresh_token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM]
+            )
+
+            if payload.get("type") != "refresh":
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token type"
+                )
+
+            user_id: str = payload.get("sub")
+            if user_id is None:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token payload"
+                )
+
+        except jwt.PyJWTError:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Could not validate credentials / Token expired",
+            ) from None
+
+        user = await self.get_user_by_id(int(user_id))
+        if not user:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+        new_payload = {"sub": str(user.id), "email": user.email}
+        new_access_token = create_access_token(data=new_payload)
+        new_refresh_token = create_refresh_token(data=new_payload)
+
+        return Token(
+            access_token=new_access_token, refresh_token=new_refresh_token, token_type="bearer"
+        )
 
     async def change_password(self, user: User, data: ChangePasswordSchema) -> None:
         if not verify_password(data.old_password, user.password):
