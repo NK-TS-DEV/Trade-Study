@@ -64,6 +64,9 @@ class UserService:
         if not user or not verify_password(user_data.password, user.password):
             raise ValueError("Invalid email or password")
 
+        if not user.is_active:
+            raise HTTPException(status_code=400, detail="Inactive user")
+
         payload = {"sub": str(user.id), "email": user.email}
 
         access_token = create_access_token(data=payload)
