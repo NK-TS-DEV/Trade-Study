@@ -4,7 +4,7 @@ import pytest
 @pytest.mark.asyncio
 async def test_register_user_success(client):
     response = await client.post(
-        "/api/v1/users/register",
+        "/api/v1/auth/register",
         json={
             "name": "UniqueSuccessUser",
             "email": "unique_success@example.com",
@@ -19,7 +19,7 @@ async def test_register_user_success(client):
 @pytest.mark.asyncio
 async def test_register_user_weak_password(client):
     response = await client.post(
-        "/api/v1/users/register",
+        "/api/v1/auth/register",
         json={"name": "TestUser2", "email": "test2@example.com", "password": "Password123"},
     )
     assert response.status_code == 422
@@ -32,10 +32,8 @@ async def test_register_duplicate_email(client):
         "email": "duplicate@example.com",
         "password": "Password123!",
     }
-    # Перша реєстрація
-    await client.post("/api/v1/users/register", json=user_data)
+    await client.post("/api/v1/auth/register", json=user_data)
 
-    # Повторна реєстрація з тим самим email
-    response = await client.post("/api/v1/users/register", json=user_data)
+    response = await client.post("/api/v1/auth/register", json=user_data)
     assert response.status_code == 400
     assert response.json()["detail"] == "Email already registered"
