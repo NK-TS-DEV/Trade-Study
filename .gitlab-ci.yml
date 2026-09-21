@@ -16,7 +16,7 @@ before_script:
   - python -m pip install --upgrade pip
   - pip install -r requirements-dev.txt
   - pip install types-PyJWT
-  - cp .env.example .env
+  - cp .env
 
 .rules_template:
   rules:
