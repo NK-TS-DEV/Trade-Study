@@ -1,4 +1,22 @@
+import sys
 from contextlib import asynccontextmanager
+
+if sys.platform == "win32":
+    try:
+        import winloop
+
+        winloop.install()
+        print("use winloop")
+    except ImportError:
+        print("use standart asincio")
+else:
+    try:
+        import uvloop
+
+        uvloop.install()
+        print("use uvloop")
+    except ImportError:
+        print("Use  common asyncio")
 
 from fastapi import FastAPI
 
@@ -13,11 +31,5 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Trade&Study", lifespan=lifespan)
-
-
-@app.get("/")
-def home():
-    return {"message": "Сервер працює!"}
-
 
 app.include_router(api_router, prefix="/api/v1")
