@@ -1,6 +1,10 @@
-import os
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Вычисляем путь к корню проекта (поднимаемся из app/core/ в корень Trade&Study)
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
+ENV_PATH = BASE_DIR / ".env"
 
 
 class Settings(BaseSettings):
@@ -10,10 +14,10 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: int
 
     model_config = SettingsConfigDict(
-        env_file=os.getenv("ENV_FILE", ".env"),
+        env_file=ENV_PATH,
         env_file_encoding="utf-8",
         extra="ignore",
     )
 
 
-settings = Settings()
+settings: Settings = Settings()
