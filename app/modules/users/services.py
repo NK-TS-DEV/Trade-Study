@@ -125,3 +125,23 @@ class UserService:
 
     async def logout(self, user: User) -> None:
         pass
+
+
+    async def verify_user_email(self, token: str):
+        try:
+            payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+            if payload.get("type") != "email_verify":
+                raise HTTPException(status_code=400, detail="Invalid token type")
+            email = payload.get("sub")
+            if not email:
+                raise HTTPException(status_code=400, detail="Invalid token payload")
+        except jwt.PyJWTError:
+            raise HTTPException(status_code=400, detail="Token expired or invalid")
+
+        user = await self.get_user_by_email(email)
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found")
+
+        user.is_active = True
+        await self.session.commit()
+        return {"message": "Email verified successfully"}

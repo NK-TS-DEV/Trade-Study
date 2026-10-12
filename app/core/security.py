@@ -49,3 +49,10 @@ def create_refresh_token(data: dict, expires_delta: timedelta | None = None) -> 
     if isinstance(encoded_jwt, bytes):
         return encoded_jwt.decode("utf-8")
     return encoded_jwt
+
+
+def create_email_verification_token(email: str) -> str:
+    expire = datetime.now(UTC) + timedelta(hours=24)
+    to_encode = {"sub": email, "type": "email_verify", "exp": expire}
+    encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+    return encoded_jwt.decode("utf-8") if isinstance(encoded_jwt, bytes) else encoded_jwt

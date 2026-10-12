@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
-
+from app.core.email import send_verification_email
 from app.api.deps import get_current_user
 from app.core.database import get_async_session
 from app.modules.users.models import User
@@ -15,7 +15,7 @@ from app.modules.users.schemas import (
     UserRead,
 )
 from app.modules.users.services import UserService
-
+from app.core.security import create_email_verification_token
 router = APIRouter()
 
 
@@ -26,8 +26,19 @@ async def register_user(user_in: UserCreate, session: AsyncSession = Depends(get
         raise HTTPException(status_code=400, detail="Email already registered")
     if await service.get_user_by_name(name=user_in.name):
         raise HTTPException(status_code=400, detail="User name already registered")
-    return await service.register(user_in)
 
+    user = await service.register(user_in)
+
+    token = create_email_verification_token(user.email)
+
+    # 3. Отправляем письмо (асинхронно)
+    try:
+        await send_verification_email(user.email, token)
+    except Exception as e:
+        # Логируем ошибку, но не падаем, чтобы регистрация не ломалась из-за почты
+        print(f"Помилка надсилання листа: {e}")
+
+    return user
 
 @router.post("/login", response_model=Token)
 async def login_user(
@@ -77,3 +88,9 @@ async def logout_user(
     service = UserService(session)
     await service.logout(current_user)
     return LogoutResponse(message="Successfully logged out")
+
+
+@router.get("/verify-email")
+async def verify_email(token: str, session: AsyncSession = Depends(get_async_session)):
+    service = UserService(session)
+    return await service.verify_user_email(token)
