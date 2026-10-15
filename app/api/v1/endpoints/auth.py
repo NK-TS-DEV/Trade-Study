@@ -13,9 +13,12 @@ from app.modules.users.schemas import (
     UserCreate,
     UserLogin,
     UserRead,
+    ResendEmailRequest,
 )
 from app.modules.users.services import UserService
 from app.core.security import create_email_verification_token
+import logging
+
 router = APIRouter()
 
 
@@ -31,12 +34,10 @@ async def register_user(user_in: UserCreate, session: AsyncSession = Depends(get
 
     token = create_email_verification_token(user.email)
 
-    # 3. Отправляем письмо (асинхронно)
     try:
         await send_verification_email(user.email, token)
     except Exception as e:
-        # Логируем ошибку, но не падаем, чтобы регистрация не ломалась из-за почты
-        print(f"Помилка надсилання листа: {e}")
+        logging.exception(e)
 
     return user
 
@@ -94,3 +95,11 @@ async def logout_user(
 async def verify_email(token: str, session: AsyncSession = Depends(get_async_session)):
     service = UserService(session)
     return await service.verify_user_email(token)
+
+@router.post("/resend-verification")
+async def resend_verification(
+    body: ResendEmailRequest,
+    session: AsyncSession = Depends(get_async_session)
+):
+    service = UserService(session)
+    return await service.resend_verification_email(body.email)

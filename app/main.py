@@ -30,7 +30,7 @@ origins = [
     "http://localhost:5174",
     "http://localhost:8000",
     "http://127.0.0.1:8000",
-    "http://localhost:5175/"
+    "http://localhost:5175/",
     "http://127.0.0.1:8000/docs",
     "http://localhost:5173",
 
@@ -53,3 +53,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(api_router, prefix="/api/v1")
+
+@app.get("/")
+async def root():
+    return {"message": "Welcome to Trade&Study API!", "docs": "/docs"}

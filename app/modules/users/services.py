@@ -23,7 +23,10 @@ from app.core.security import (
 )
 from app.modules.users.models import User
 from app.modules.users.schemas import ChangePasswordSchema, Token, UserCreate, UserLogin
+import logging
+from app.core.security import create_email_verification_token
 
+logger = logging.getLogger(__name__)
 
 class UserService:
     def __init__(self, session: AsyncSession):
@@ -64,8 +67,11 @@ class UserService:
         if not user or not verify_password(user_data.password, user.password):
             raise ValueError("Invalid email or password")
 
+        if not user.is_verified:
+            raise HTTPException(status_code=403, detail="Inactive user")
+
         if not user.is_active:
-            raise HTTPException(status_code=400, detail="Inactive user")
+            raise HTTPException(status_code=403, detail="Inactive user")
 
         payload = {"sub": str(user.id), "email": user.email}
 
@@ -142,6 +148,34 @@ class UserService:
         if not user:
             raise HTTPException(status_code=404, detail="User not found")
 
-        user.is_active = True
+        if user.is_verified:
+            return {"message": "Email is already verified"}
+
+        user.is_verified = True
         await self.session.commit()
         return {"message": "Email verified successfully"}
+
+
+    async def resend_verification_email(self, email: str) -> dict:
+        # 1. Ищем пользователя по email
+        user = await self.get_user_by_email(email)
+
+        # Требование: ответ всегда одинаковый (даже если пользователя нет),
+        # чтобы злоумышленники не могли сканировать базу зарегистрированных почт.
+        if not user:
+            logger.warning(f"Attempt to resend verification for non-existent email: {email}")
+            return {"message": "If the email exists, a verification link has been sent."}
+
+        # 2. Если уже подтвержден — новое письмо не отправляем
+        if user.is_verified:
+            logger.info(f"Attempt to resend verification for already verified email: {email}")
+            return {"message": "If the email exists, a verification link has been sent."}
+
+        # 3. Генерируем новый токен верификации (если ещё не реализована отдельная функция)
+        token = create_email_verification_token(user.email)
+
+        # 4. Отправка письма (заменяем print на logger)
+        # Здесь вместо логирования будет вызов твоего сервиса отправки писем (например, Celery / SMTP / SendGrid)
+        logger.info(f"Sending verification email to {email} with token: {token}")
+
+        return {"message": "If the email exists, a verification link has been sent."}
