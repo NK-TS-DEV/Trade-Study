@@ -13,7 +13,7 @@ export default function VerifyEmail() {
   useEffect(() => {
     if (!token) {
       setStatus("error");
-      setErrorMessage("Токен підтвердження відсутній у посиланні.");
+      setErrorMessage("The confirmation token is missing from the link.");
       return;
     }
 
@@ -29,7 +29,7 @@ export default function VerifyEmail() {
         const data = await response.json();
 
         if (!response.ok) {
-          throw new Error(data.detail || "Помилка підтвердження пошти");
+          throw new Error(data.detail || "Email verification error");
         }
 
         setStatus("success");
@@ -46,11 +46,11 @@ export default function VerifyEmail() {
     <div style={{ maxWidth: "400px", margin: "4rem auto", textAlign: "center", fontFamily: "sans-serif" }}>
       <h2>Підтвердження пошти</h2>
 
-      {status === "loading" && <p>⏳ Перевіряємо ваш токен, зачекайте...</p>}
+      {status === "loading" && <p>check your token,wait...</p>}
 
       {status === "success" && (
         <div>
-          <p style={{ color: "green", fontWeight: "bold" }}>✅ Пошту успішно підтверджено!</p>
+          <p style={{ color: "green", fontWeight: "bold" }}> email was verification!</p>
           <p>Тепер ви можете увійти до свого акаунта.</p>
           <Link to="/login" style={{ display: "inline-block", marginTop: "1rem", padding: "10px 20px", background: "#007BFF", color: "#fff", textDecoration: "none", borderRadius: "4px" }}>
             Перейти до входу
@@ -60,7 +60,7 @@ export default function VerifyEmail() {
 
       {status === "error" && (
         <div>
-          <p style={{ color: "red" }}>❌ Помилка: {errorMessage}</p>
+          <p style={{ color: "red" }}> Mistake: {errorMessage}</p>
           <Link to="/register" style={{ display: "inline-block", marginTop: "1rem", color: "#007BFF" }}>
             Спробувати зареєструватися знову
           </Link>

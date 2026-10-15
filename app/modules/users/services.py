@@ -1,14 +1,3 @@
-# . app/modules/users/services.py (Бізнес-логіка)
-#
-# Що робить: Містить чисто функціональний код (наприклад, хешування пароля, створення юзера в БД, пошук юзера за email).
-#
-# Навіщо: Щоб не захаращувати ендпоінти логікою (принцип single responsibility).
-# - register(user_data: dict)-> User
-# - login(email: str,password)-> User
-# - logout()-> None
-# get_password_hash
-# get_userbyeemail +
-# - change_password(old_password,new_password)->new_password
 import jwt
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -157,25 +146,17 @@ class UserService:
 
 
     async def resend_verification_email(self, email: str) -> dict:
-        # 1. Ищем пользователя по email
         user = await self.get_user_by_email(email)
 
-        # Требование: ответ всегда одинаковый (даже если пользователя нет),
-        # чтобы злоумышленники не могли сканировать базу зарегистрированных почт.
         if not user:
             logger.warning(f"Attempt to resend verification for non-existent email: {email}")
             return {"message": "If the email exists, a verification link has been sent."}
-
-        # 2. Если уже подтвержден — новое письмо не отправляем
         if user.is_verified:
             logger.info(f"Attempt to resend verification for already verified email: {email}")
             return {"message": "If the email exists, a verification link has been sent."}
 
-        # 3. Генерируем новый токен верификации (если ещё не реализована отдельная функция)
         token = create_email_verification_token(user.email)
 
-        # 4. Отправка письма (заменяем print на logger)
-        # Здесь вместо логирования будет вызов твоего сервиса отправки писем (например, Celery / SMTP / SendGrid)
         logger.info(f"Sending verification email to {email} with token: {token}")
 
         return {"message": "If the email exists, a verification link has been sent."}

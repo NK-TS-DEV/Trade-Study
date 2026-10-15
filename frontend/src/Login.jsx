@@ -40,20 +40,19 @@ export default function Login() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.detail || "Невірний email або пароль");
+        throw new Error(data.detail || "Incorrect  email or password");
       }
 
       localStorage.setItem("access_token", data.access_token);
       localStorage.setItem("refresh_token", data.refresh_token);
 
-      setMessage("Успішний вхід!");
+      setMessage("Successful login");
 
       setTimeout(() => {
         navigate("/");
       }, 1000);
 
     } catch (err) {
-      console.error("❌ [LOGIN ERROR]:", err.message);
       setError(err.message);
     } finally {
       setLoading(false);
@@ -93,12 +92,12 @@ export default function Login() {
         </div>
 
         <button type="submit" disabled={loading} style={{ padding: "10px 20px" }}>
-          {loading ? "Увійти..." : "Увійти"}
+          {loading ? "Login..." : "login"}
         </button>
       </form>
 
       <p style={{ marginTop: "1rem" }}>
-        Немає акаунту? <Link to="/register">Зареєструватися</Link>
+        don`t have account? <Link to="/register">Зареєструватися</Link>
       </p>
     </div>
   );

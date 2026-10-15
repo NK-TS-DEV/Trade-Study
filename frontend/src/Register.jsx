@@ -14,7 +14,6 @@ export default function Register() {
 
   const navigate = useNavigate();
 
-  // Безпечне отримання API URL із додаванням fallback-значення
   const API_URL = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
 
   const handleChange = (e) => {
@@ -27,10 +26,7 @@ export default function Register() {
     setMessage(null);
     setError(null);
 
-    console.log("🚀 [REGISTER REQUEST] Відправляємо дані:", formData);
-
     try {
-      // Повний та правильний шлях з урахуванням префікса бекенду (/api/v1/auth/register)
       const response = await fetch(`${API_URL}/api/v1/auth/register`, {
         method: "POST",
         headers: {
@@ -40,21 +36,13 @@ export default function Register() {
       });
 
       const data = await response.json();
-      console.log("📥 [REGISTER RESPONSE]:", data);
+      console.log(" [REGISTER RESPONSE]:", data);
 
       if (!response.ok) {
-        throw new Error(data.detail ? (typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail)) : "Помилка при реєстрації");
+        throw new Error(data.detail ? (typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail)) : "Mistake in register");
       }
 
-      setMessage("Реєстрація успішна! Перенаправляємо на сторінку входу...");
-
-      // Через 1.5 секунди перенаправляємо на сторінку логіну
-      setTimeout(() => {
-        navigate("/login");
-      }, 1500);
-
     } catch (err) {
-      console.error("❌ [REGISTER ERROR]:", err.message);
       setError(err.message);
     } finally {
       setLoading(false);
@@ -106,12 +94,12 @@ export default function Register() {
         </div>
 
         <button type="submit" disabled={loading} style={{ padding: "10px 20px" }}>
-          {loading ? "Зареєструватися..." : "Зареєструватися"}
+          {loading ? "Register..." : ""}
         </button>
       </form>
 
       <p style={{ marginTop: "1rem" }}>
-        Вже є акаунт? <Link to="/login">Увійти</Link>
+        Вже є акаунт? <Link to="/login">Login</Link>
       </p>
     </div>
   );
