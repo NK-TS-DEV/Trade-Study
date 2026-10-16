@@ -1,7 +1,8 @@
 import os
-from fastapi_mail import FastMail, MessageSchema, ConnectionConfig, MessageType
-from pydantic import EmailStr
+
 from dotenv import load_dotenv
+from fastapi_mail import ConnectionConfig, FastMail, MessageSchema, MessageType
+from pydantic import EmailStr
 
 load_dotenv()
 
@@ -14,8 +15,9 @@ conf = ConnectionConfig(
     MAIL_FROM_NAME=os.getenv("MAIL_FROM_NAME", "Trade&Study"),
     MAIL_STARTTLS=True,
     MAIL_SSL_TLS=False,
-    USE_CREDENTIALS=True
+    USE_CREDENTIALS=True,
 )
+
 
 async def send_verification_email(email: EmailStr, token: str):
     frontend_url = "http://localhost:5173/verify"
@@ -33,10 +35,7 @@ async def send_verification_email(email: EmailStr, token: str):
     """
 
     message = MessageSchema(
-        subject="Підтвердження реєстрації у Trade&Study",
-        recipients=[email],
-        body=html,
-        subtype=MessageType.html
+        subject="approve in Trade&Study", recipients=[email], body=html, subtype=MessageType.html
     )
 
     fm = FastMail(conf)

@@ -1,23 +1,25 @@
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.core.email import send_verification_email
+
 from app.api.deps import get_current_user
 from app.core.database import get_async_session
+from app.core.email import send_verification_email
+from app.core.security import create_email_verification_token
 from app.modules.users.models import User
 from app.modules.users.schemas import (
     ChangePasswordSchema,
     LogoutResponse,
     RefreshTokenSchema,
+    ResendEmailRequest,
     Token,
     UserCreate,
     UserLogin,
     UserRead,
-    ResendEmailRequest,
 )
 from app.modules.users.services import UserService
-from app.core.security import create_email_verification_token
-import logging
 
 router = APIRouter()
 
@@ -40,6 +42,7 @@ async def register_user(user_in: UserCreate, session: AsyncSession = Depends(get
         logging.exception(e)
 
     return user
+
 
 @router.post("/login", response_model=Token)
 async def login_user(
@@ -81,6 +84,20 @@ async def change_password(
         raise HTTPException(status_code=400, detail=str(e)) from e
 
 
+@router.get("/verify-email")
+async def verify_email(token: str, session: AsyncSession = Depends(get_async_session)):
+    service = UserService(session)
+    return await service.verify_user_email(token)
+
+
+@router.post("/resend-verification")
+async def resend_verification(
+    body: ResendEmailRequest, session: AsyncSession = Depends(get_async_session)
+):
+    service = UserService(session)
+    return await service.resend_verification_email(body.email)
+
+
 @router.post("/logout", response_model=LogoutResponse)
 async def logout_user(
     current_user: User = Depends(get_current_user),
@@ -89,17 +106,3 @@ async def logout_user(
     service = UserService(session)
     await service.logout(current_user)
     return LogoutResponse(message="Successfully logged out")
-
-
-@router.get("/verify-email")
-async def verify_email(token: str, session: AsyncSession = Depends(get_async_session)):
-    service = UserService(session)
-    return await service.verify_user_email(token)
-
-@router.post("/resend-verification")
-async def resend_verification(
-    body: ResendEmailRequest,
-    session: AsyncSession = Depends(get_async_session)
-):
-    service = UserService(session)
-    return await service.resend_verification_email(body.email)

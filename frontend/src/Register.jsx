@@ -94,12 +94,12 @@ export default function Register() {
         </div>
 
         <button type="submit" disabled={loading} style={{ padding: "10px 20px" }}>
-          {loading ? "Register..." : ""}
+          {loading ? "Register..." :  "Register"}
         </button>
       </form>
 
       <p style={{ marginTop: "1rem" }}>
-        Вже є акаунт? <Link to="/login">Login</Link>
+        You already have account? <Link to="/login">Login</Link>
       </p>
     </div>
   );

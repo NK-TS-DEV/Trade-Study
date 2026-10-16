@@ -35,7 +35,6 @@ class UserRead(BaseModel):
     name: str
     email: EmailStr
     is_active: bool
-    is_verified: bool
 
 
 class UserLogin(BaseModel):
@@ -76,6 +75,7 @@ class ChangePasswordSchema(BaseModel):
 
 class LogoutResponse(BaseModel):
     message: str = "Successfully logged out"
+
 
 class ResendEmailRequest(BaseModel):
     email: EmailStr
