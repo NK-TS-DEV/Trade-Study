@@ -1,4 +1,5 @@
 import pytest
+from fastapi import HTTPException
 from pydantic import ValidationError
 
 from app.modules.users.schemas import ChangePasswordSchema, UserCreate, UserLogin
@@ -46,7 +47,11 @@ async def test_service_get_user_by_email_and_name(db_session):
 async def test_service_login_success(db_session):
     service = UserService(db_session)
     user_in = UserCreate(name="LoginUser", email="login@example.com", password="Password123!")
-    await service.register(user_in)
+    user = await service.register(user_in)
+
+    user.is_active = True
+    db_session.add(user)
+    await db_session.commit()
 
     token = await service.login(UserLogin(email="login@example.com", password="Password123!"))
     assert token.access_token is not None
@@ -59,10 +64,15 @@ async def test_service_login_wrong_password(db_session):
     user_in = UserCreate(
         name="WrongPassUser", email="wrongpass@example.com", password="Password123!"
     )
-    await service.register(user_in)
+    user = await service.register(user_in)
 
-    with pytest.raises(ValueError, match="Invalid email or password"):
+    user.is_active = True
+    db_session.add(user)
+    await db_session.commit()
+
+    with pytest.raises(HTTPException) as exc_info:
         await service.login(UserLogin(email="wrongpass@example.com", password="WrongPassword123!"))
+    assert exc_info.value.status_code == 401
 
 
 @pytest.mark.asyncio
@@ -72,6 +82,10 @@ async def test_service_change_password_success(db_session):
         name="ChangePassUser", email="changepass@example.com", password="OldPassword123!"
     )
     user = await service.register(user_in)
+
+    user.is_active = True
+    db_session.add(user)
+    await db_session.commit()
 
     change_schema = ChangePasswordSchema(
         old_password="OldPassword123!",
