@@ -10,12 +10,46 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState(null);
   const [error, setError] = useState(null);
+  const [resending, setResending] = useState(false);
 
   const navigate = useNavigate();
   const API_URL = import.meta.env.VITE_API_URL.replace(/\/$/, "");
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
+
+  const handleResendVerification = async () => {
+    if (!formData.email) {
+      setError("Please enter your email address first.");
+      return;
+    }
+
+    setResending(true);
+    setError(null);
+    setMessage(null);
+
+    try {
+      const response = await fetch(`${API_URL}/api/v1/auth/resend-verification`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email: formData.email.trim() }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || "Failed to resend verification email");
+      }
+
+      setMessage(data.message || "If the email exists, a verification link has been sent.");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setResending(false);
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -40,7 +74,7 @@ export default function Login() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.detail || "Incorrect  email or password");
+        throw new Error(data.detail || "Incorrect email or password");
       }
 
       localStorage.setItem("access_token", data.access_token);
@@ -59,12 +93,36 @@ export default function Login() {
     }
   };
 
+  const isAccountDisabled = error && error.includes("disabled or email is not verified");
+
   return (
     <div style={{ maxWidth: "400px", margin: "2rem auto" }}>
-      <h2>Вхід</h2>
+      <h2>Login</h2>
 
       {message && <p style={{ color: "green" }}>{message}</p>}
-      {error && <p style={{ color: "red" }}>{error}</p>}
+      {error && (
+        <div style={{ color: "red", marginBottom: "1rem" }}>
+          <p>{error}</p>
+          {isAccountDisabled && (
+            <button
+              type="button"
+              onClick={handleResendVerification}
+              disabled={resending}
+              style={{
+                marginTop: "8px",
+                padding: "6px 12px",
+                backgroundColor: "#007BFF",
+                color: "white",
+                border: "none",
+                borderRadius: "4px",
+                cursor: "pointer",
+              }}
+            >
+              {resending ? "Sending..." : "Resend verification email"}
+            </button>
+          )}
+        </div>
+      )}
 
       <form onSubmit={handleSubmit}>
         <div style={{ marginBottom: "1rem" }}>
@@ -80,7 +138,7 @@ export default function Login() {
         </div>
 
         <div style={{ marginBottom: "1rem" }}>
-          <label>Пароль:</label>
+          <label>Password:</label>
           <input
             type="password"
             name="password"
@@ -92,12 +150,12 @@ export default function Login() {
         </div>
 
         <button type="submit" disabled={loading} style={{ padding: "10px 20px" }}>
-          {loading ? "Login..." : "login"}
+          {loading ? "Logging in..." : "Login"}
         </button>
       </form>
 
       <p style={{ marginTop: "1rem" }}>
-        don`t have account? <Link to="/register">Зареєструватися</Link>
+        Don't have an account? <Link to="/register">Sign up</Link>
       </p>
     </div>
   );
