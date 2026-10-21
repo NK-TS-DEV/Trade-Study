@@ -1,6 +1,6 @@
 import logging
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -25,7 +25,11 @@ router = APIRouter()
 
 
 @router.post("/register", response_model=UserRead, status_code=status.HTTP_201_CREATED)
-async def register_user(user_in: UserCreate, session: AsyncSession = Depends(get_async_session)):
+async def register_user(
+    user_in: UserCreate,
+    background_tasks: BackgroundTasks,
+    session: AsyncSession = Depends(get_async_session),
+):
     service = UserService(session)
     if await service.get_user_by_email(email=user_in.email):
         raise HTTPException(status_code=400, detail="Email already registered")
@@ -37,7 +41,7 @@ async def register_user(user_in: UserCreate, session: AsyncSession = Depends(get
     token = create_email_verification_token(user.email)
 
     try:
-        await send_verification_email(user.email, token)
+        background_tasks.add_task(send_verification_email, user.email, token)
     except Exception as e:
         logging.exception(e)
 
@@ -51,14 +55,7 @@ async def login_user(
 ):
     service = UserService(session)
     user_login_data = UserLogin(email=form_data.username, password=form_data.password)
-    try:
-        return await service.login(user_login_data)
-    except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=str(e),
-            headers={"WWW-Authenticate": "Bearer"},
-        ) from e
+    return await service.login(user_login_data)
 
 
 @router.post("/refresh", response_model=Token)
@@ -77,11 +74,8 @@ async def change_password(
     session: AsyncSession = Depends(get_async_session),
 ):
     service = UserService(session)
-    try:
-        await service.change_password(user=current_user, data=body)
-        return {"detail": "Password successfully changed"}
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from e
+    await service.change_password(user=current_user, data=body)
+    return {"detail": "Password successfully changed"}
 
 
 @router.get("/verify-email")

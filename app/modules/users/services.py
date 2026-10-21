@@ -24,6 +24,23 @@ class UserService:
     def __init__(self, session: AsyncSession):
         self.session = session
 
+    @staticmethod
+    def _ensure_active(user: User) -> None:
+        if not user.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Account is disabled or email is not verified",
+            )
+
+    @staticmethod
+    def _issue_tokens(user: User) -> Token:
+        payload = {"sub": str(user.id), "email": user.email}
+        return Token(
+            access_token=create_access_token(data=payload),
+            refresh_token=create_refresh_token(data=payload),
+            token_type="bearer",
+        )
+
     async def get_user_by_email(self, email: str) -> User | None:
         query = select(User).where(User.email == email)
         res = await self.session.execute(query)
@@ -63,19 +80,8 @@ class UserService:
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid email or password",
             )
-
-        if not user.is_active:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Account is disabled or email is not verified",
-            )
-
-        payload = {"sub": str(user.id), "email": user.email}
-
-        access_token = create_access_token(data=payload)
-        refresh_token = create_refresh_token(data=payload)
-
-        return Token(access_token=access_token, refresh_token=refresh_token, token_type="bearer")
+        self._ensure_active(user)
+        return self._issue_tokens(user)
 
     async def refresh_tokens(self, refresh_token: str) -> Token:
         try:
@@ -104,19 +110,8 @@ class UserService:
         if not user:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
 
-        if not user.is_active:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Account is disabled or email is not verified",
-            )
-
-        new_payload = {"sub": str(user.id), "email": user.email}
-        new_access_token = create_access_token(data=new_payload)
-        new_refresh_token = create_refresh_token(data=new_payload)
-
-        return Token(
-            access_token=new_access_token, refresh_token=new_refresh_token, token_type="bearer"
-        )
+        self._ensure_active(user)
+        return self._issue_tokens(user)
 
     async def change_password(self, user: User, data: ChangePasswordSchema) -> None:
         if not verify_password(data.old_password, user.password):
