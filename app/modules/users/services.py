@@ -1,22 +1,15 @@
-# . app/modules/users/services.py (Бізнес-логіка)
-#
-# Що робить: Містить чисто функціональний код (наприклад, хешування пароля, створення юзера в БД, пошук юзера за email).
-#
-# Навіщо: Щоб не захаращувати ендпоінти логікою (принцип single responsibility).
-# - register(user_data: dict)-> User
-# - login(email: str,password)-> User
-# - logout()-> None
-# get_password_hash
-# get_userbyeemail +
-# - change_password(old_password,new_password)->new_password
+import logging
+
 import jwt
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
 from app.core.config import settings
+from app.core.email import send_verification_email
 from app.core.security import (
     create_access_token,
+    create_email_verification_token,
     create_refresh_token,
     get_password_hash,
     verify_password,
@@ -24,33 +17,54 @@ from app.core.security import (
 from app.modules.users.models import User
 from app.modules.users.schemas import ChangePasswordSchema, Token, UserCreate, UserLogin
 
+logger = logging.getLogger(__name__)
+
 
 class UserService:
     def __init__(self, session: AsyncSession):
         self.session = session
 
+    @staticmethod
+    def _ensure_active(user: User) -> None:
+        if not user.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Account is disabled or email is not verified",
+            )
+
+    @staticmethod
+    def _issue_tokens(user: User) -> Token:
+        payload = {"sub": str(user.id), "email": user.email}
+        return Token(
+            access_token=create_access_token(data=payload),
+            refresh_token=create_refresh_token(data=payload),
+            token_type="bearer",
+        )
+
     async def get_user_by_email(self, email: str) -> User | None:
         query = select(User).where(User.email == email)
         res = await self.session.execute(query)
-        # scalar_one_or_none повертає саме об'єкт User або None
         return res.scalar_one_or_none()
 
     async def get_user_by_name(self, name: str) -> User | None:
         query = select(User).where(User.name == name)
         res = await self.session.execute(query)
-
         return res.scalar_one_or_none()
 
     async def get_user_by_id(self, user_id: int) -> User | None:
         query = select(User).where(User.id == user_id)
         res = await self.session.execute(query)
-
         return res.scalar_one_or_none()
 
     async def register(self, user_data: UserCreate) -> User:
         hashed_password = get_password_hash(user_data.password)
 
-        db_user = User(email=user_data.email, name=user_data.name, password=hashed_password)
+        db_user = User(
+            email=user_data.email,
+            name=user_data.name,
+            password=hashed_password,
+            is_active=False,
+        )
 
         self.session.add(db_user)
         await self.session.commit()
@@ -62,17 +76,12 @@ class UserService:
         user = await self.get_user_by_email(user_data.email)
 
         if not user or not verify_password(user_data.password, user.password):
-            raise ValueError("Invalid email or password")
-
-        if not user.is_active:
-            raise HTTPException(status_code=400, detail="Inactive user")
-
-        payload = {"sub": str(user.id), "email": user.email}
-
-        access_token = create_access_token(data=payload)
-        refresh_token = create_refresh_token(data=payload)
-
-        return Token(access_token=access_token, refresh_token=refresh_token, token_type="bearer")
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid email or password",
+            )
+        self._ensure_active(user)
+        return self._issue_tokens(user)
 
     async def refresh_tokens(self, refresh_token: str) -> Token:
         try:
@@ -101,20 +110,14 @@ class UserService:
         if not user:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
 
-        new_payload = {"sub": str(user.id), "email": user.email}
-        new_access_token = create_access_token(data=new_payload)
-        new_refresh_token = create_refresh_token(data=new_payload)
-
-        return Token(
-            access_token=new_access_token, refresh_token=new_refresh_token, token_type="bearer"
-        )
+        self._ensure_active(user)
+        return self._issue_tokens(user)
 
     async def change_password(self, user: User, data: ChangePasswordSchema) -> None:
         if not verify_password(data.old_password, user.password):
-            raise ValueError("Incorrect old password")
-
-        if data.old_password == data.new_password:
-            raise ValueError("New password cannot be the same as the old password")
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="Incorrect old password"
+            )
 
         new_hashed_password = get_password_hash(data.new_password)
 
@@ -124,4 +127,51 @@ class UserService:
         await self.session.refresh(user)
 
     async def logout(self, user: User) -> None:
+        # Пока токен удаляется на стороне фронтенда
         pass
+
+    async def verify_user_email(self, token: str) -> dict[str, str]:
+        try:
+            payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+            if payload.get("type") != "email_verify":
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid token type"
+                )
+            email = payload.get("sub")
+            if not email:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid token payload"
+                )
+        except jwt.PyJWTError:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="Token expired or invalid"
+            ) from None
+
+        user = await self.get_user_by_email(email)
+        if not user:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+        if user.is_active:
+            return {"message": "Email is already verified"}
+
+        user.is_active = True
+        self.session.add(user)
+        await self.session.commit()
+        return {"message": "Email verified successfully"}
+
+    async def resend_verification_email(self, email: str) -> dict[str, str]:
+        user = await self.get_user_by_email(email)
+
+        if not user or user.is_active:
+            logger.info(f"Resend verification attempt for email: {email}")
+            return {"message": "If the email exists, a verification link has been sent."}
+
+        token = create_email_verification_token(user.email)
+        logger.info(f"Resend verification email to {email}")
+
+        try:
+            await send_verification_email(user.email, token)
+        except Exception as e:
+            logger.exception(e)
+
+        return {"message": "If the email exists, a verification link has been sent."}

@@ -1,5 +1,7 @@
 import pytest
 
+from app.core.security import create_email_verification_token
+
 
 @pytest.mark.asyncio
 async def test_login_success(client):
@@ -9,6 +11,9 @@ async def test_login_success(client):
         "password": "Password123!",
     }
     await client.post("/api/v1/auth/register", json=user_data)
+
+    verify_token = create_email_verification_token("auth@example.com")
+    await client.get(f"/api/v1/auth/verify-email?token={verify_token}")
 
     login_data = {
         "username": "auth@example.com",
@@ -54,6 +59,9 @@ async def test_refresh_token_success(client):
         "password": "Password123!",
     }
     await client.post("/api/v1/auth/register", json=user_data)
+
+    verify_token = create_email_verification_token("refresh@example.com")
+    await client.get(f"/api/v1/auth/verify-email?token={verify_token}")
 
     login_res = await client.post(
         "/api/v1/auth/login",

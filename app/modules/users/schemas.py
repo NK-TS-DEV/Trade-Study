@@ -23,7 +23,6 @@ class UserCreate(BaseModel):
     name: str
     email: EmailStr
     password: str = Field(min_length=8, max_length=24)
-    is_active: bool = Field(default=True)
 
     @field_validator("password")
     @classmethod
@@ -76,3 +75,7 @@ class ChangePasswordSchema(BaseModel):
 
 class LogoutResponse(BaseModel):
     message: str = "Successfully logged out"
+
+
+class ResendEmailRequest(BaseModel):
+    email: EmailStr
