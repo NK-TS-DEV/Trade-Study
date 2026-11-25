@@ -19,7 +19,5 @@ PyJWT>=2.0.0
 uvloop; sys_platform != 'win32'
 winloop~=0.7.0; sys_platform == "win32"
 python-dotenv~=1.2.4
-winloop~=0.7.0
 requests~=2.34.2
-
 celery~=5.7.0
