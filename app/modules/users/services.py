@@ -127,7 +127,6 @@ class UserService:
         await self.session.refresh(user)
 
     async def logout(self, user: User) -> None:
-        # Пока токен удаляется на стороне фронтенда
         pass
 
     async def verify_user_email(self, token: str) -> dict[str, str]:

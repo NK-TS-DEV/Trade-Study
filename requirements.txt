@@ -22,3 +22,5 @@ winloop; sys_platform == 'win32'
 python-dotenv~=1.2.4
 winloop~=0.7.0
 requests~=2.34.2
+
+celery~=5.7.0

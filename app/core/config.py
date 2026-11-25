@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     MAIL_SSL_TLS: bool = False
     USE_CREDENTIALS: bool = True
     COIN_MARKET_CAP: str = ""
+    REDIS_URL: str = "redis://localhost:6380/0"
 
     model_config = SettingsConfigDict(
         env_file=ENV_PATH,
