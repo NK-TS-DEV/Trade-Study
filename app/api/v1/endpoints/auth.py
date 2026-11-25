@@ -1,5 +1,3 @@
-import logging
-
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -39,11 +37,7 @@ async def register_user(
     user = await service.register(user_in)
 
     token = create_email_verification_token(user.email)
-
-    try:
-        background_tasks.add_task(send_verification_email, user.email, token)
-    except Exception as e:
-        logging.exception(e)
+    background_tasks.add_task(send_verification_email, user.email, token)
 
     return user
 

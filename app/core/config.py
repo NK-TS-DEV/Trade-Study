@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     MAIL_STARTTLS: bool = True
     MAIL_SSL_TLS: bool = False
     USE_CREDENTIALS: bool = True
+    COIN_MARKET_CAP: str = ""
 
     model_config = SettingsConfigDict(
         env_file=ENV_PATH,

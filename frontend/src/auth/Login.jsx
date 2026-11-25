@@ -1,6 +1,15 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
+function formatApiError(detail, fallback) {
+  if (!detail) return fallback;
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail)) {
+    return detail.map((item) => item.msg || JSON.stringify(item)).join("; ");
+  }
+  return JSON.stringify(detail);
+}
+
 export default function Login() {
   const [formData, setFormData] = useState({
     email: "",
@@ -20,7 +29,7 @@ export default function Login() {
   };
 
   const handleResendVerification = async () => {
-    if (!formData.email) {
+    if (!formData.email.trim()) {
       setError("Please enter your email address first.");
       return;
     }
@@ -41,7 +50,7 @@ export default function Login() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.detail || "Failed to resend verification email");
+        throw new Error(formatApiError(data.detail, "Failed to resend verification email"));
       }
 
       setMessage(data.message || "If the email exists, a verification link has been sent.");
@@ -74,18 +83,17 @@ export default function Login() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.detail || "Incorrect email or password");
+        throw new Error(formatApiError(data.detail, "Incorrect email or password"));
       }
 
       localStorage.setItem("access_token", data.access_token);
       localStorage.setItem("refresh_token", data.refresh_token);
 
-      setMessage("Successful login");
+      setMessage("Successful login! Redirecting to profile...");
 
       setTimeout(() => {
-        navigate("/");
-      }, 1000);
-
+        navigate("/profile", { replace: true });
+      }, 600);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -93,7 +101,8 @@ export default function Login() {
     }
   };
 
-  const isAccountDisabled = error && error.includes("disabled or email is not verified");
+  const isAccountDisabled =
+    error && (error.includes("disabled") || error.includes("not verified"));
 
   return (
     <div style={{ maxWidth: "400px", margin: "2rem auto" }}>
@@ -155,7 +164,7 @@ export default function Login() {
       </form>
 
       <p style={{ marginTop: "1rem" }}>
-        Don't have an account? <Link to="/register">Sign up</Link>
+        Don&apos;t have an account? <Link to="/register">Sign up</Link>
       </p>
     </div>
   );
