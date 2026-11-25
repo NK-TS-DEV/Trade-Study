@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlmodel import col
 
 from app.modules.coins.CoinMarketApp_api import CoinMarketClient
 from app.modules.coins.models import Coin
@@ -64,7 +65,7 @@ class CoinService:
             raise RuntimeError("Database session is required")
 
         symbol = record["symbol"].upper()
-        stmt = select(Coin).where(Coin.symbol == symbol)
+        stmt = select(Coin).where(col(Coin.symbol) == symbol)
         coin = (await self.session.execute(stmt)).scalar_one_or_none()
 
         now = record.get("updated_at") or datetime.now(UTC)
@@ -116,5 +117,5 @@ class CoinService:
     async def get_db_coin(self, symbol: str) -> Coin | None:
         if self.session is None:
             return None
-        stmt = select(Coin).where(Coin.symbol == symbol.strip().upper())
+        stmt = select(Coin).where(col(Coin.symbol) == symbol.strip().upper())
         return (await self.session.execute(stmt)).scalar_one_or_none()
