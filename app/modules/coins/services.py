@@ -31,11 +31,18 @@ def _format_coin(coin_obj: dict, symbol: str, convert: str = "USD") -> dict:
 
 
 class CoinService:
-    def __init__(self, market_client: CoinMarketClient, session: AsyncSession | None = None):
+    def __init__(
+        self,
+        market_client: CoinMarketClient | None = None,
+        session: AsyncSession | None = None,
+    ):
         self.market_client = market_client
         self.session = session
 
     def get_top_coins(self, limit: int = 100, convert: str = "USD") -> list[dict]:
+        if self.market_client is None:
+            raise RuntimeError("Database session is required")
+
         raw_items = self.market_client.get_listings(limit=limit, convert=convert)
         result = []
 
@@ -46,19 +53,6 @@ class CoinService:
             result.append(_format_coin(coin_obj=coin_obj, symbol=symbol, convert=convert))
 
         return result
-
-    def get_coin_by_symbol(self, symbol: str, convert: str = "USD") -> dict | None:
-        sym = symbol.strip().upper()
-        if not sym:
-            return None
-
-        raw_data = self.market_client.get_quotes_by_symbols(symbols=[sym], convert=convert)
-        item = raw_data.get(sym)
-        if not item:
-            return None
-
-        coin_obj = item[0] if isinstance(item, list) else item
-        return _format_coin(coin_obj=coin_obj, symbol=sym, convert=convert)
 
     async def upsert_coin(self, record: dict) -> Coin:
         if self.session is None:
@@ -119,3 +113,16 @@ class CoinService:
             return None
         stmt = select(Coin).where(col(Coin.symbol) == symbol.strip().upper())
         return (await self.session.execute(stmt)).scalar_one_or_none()
+
+    async def list_coins(self, limit: int = 100) -> list[Coin]:
+        if self.session is None:
+            raise RuntimeError("Database session is required")
+
+        safe_limit = max(1, min(limit, 100))
+        stmt = (
+            select(Coin)
+            .order_by(col(Coin.market_cap).desc().nullslast(), col(Coin.id).asc())
+            .limit(safe_limit)
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
