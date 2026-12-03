@@ -6,7 +6,8 @@ from app.core.config import settings
 from app.core.database import DATABASE_URL
 from app.modules.coins.celery_app import celery_app
 from app.modules.coins.CoinMarketApp_api import CoinMarketClient
-from app.modules.coins.services import CoinService
+from app.modules.coins.repository import CoinRepository
+from app.modules.coins.services import CoinSyncService
 
 
 async def _run_sync(limit: int, convert: str) -> int:
@@ -16,8 +17,9 @@ async def _run_sync(limit: int, convert: str) -> int:
     client = CoinMarketClient(api_key=settings.COIN_MARKET_CAP)
     try:
         async with session_maker() as session:
-            service = CoinService(market_client=client, session=session)
-            return await service.sync_top_coins(limit=limit, convert=convert)
+            repo = CoinRepository(session=session)
+            service = CoinSyncService(client=client, repo=repo)
+            return await service.sync_top(limit=limit, convert=convert)
     finally:
         client.close()
         await engine.dispose()
