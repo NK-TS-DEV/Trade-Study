@@ -1,6 +1,8 @@
 import sys
 from contextlib import asynccontextmanager
-
+from fastapi import FastAPI
+from app.api.v1.router import api_router
+from app.core.database import init_db
 from fastapi.middleware.cors import CORSMiddleware
 
 if sys.platform == "win32":
@@ -20,13 +22,7 @@ else:
     except ImportError:
         print("Use  common asyncio")
 
-from fastapi import FastAPI
-
-from app.api.v1.router import api_router
-from app.core.database import init_db
-
 origins = [
-    "http://127.0.0.1:8001",
     "http://localhost:5173",
 ]
 
