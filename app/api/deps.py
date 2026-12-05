@@ -34,13 +34,14 @@ async def get_current_user(
         raise credentials_exception
 
     user_id: str | None = payload.get("sub")
-    if user_id is None:
+    token_version = payload.get("ver")
+    if user_id is None or not isinstance(token_version, int):
         raise credentials_exception
 
     service = UserService(session)
     user = await service.get_user_by_id(int(user_id))
 
-    if user is None:
+    if user is None or token_version != user.token_version:
         raise credentials_exception
 
     return user
