@@ -26,6 +26,8 @@ before_script:
 
 linting-and-types:
   stage: lint
+  tags:
+    - foxminded
   extends: .rules_template
   script:
     - ruff check .
@@ -34,6 +36,8 @@ linting-and-types:
 
 testing:
   stage: test
+  tags:
+    - foxminded
   extends: .rules_template
   script:
     - python -m pytest
