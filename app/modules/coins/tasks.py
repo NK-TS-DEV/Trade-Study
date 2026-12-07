@@ -3,6 +3,7 @@ import asyncio
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.core.config import settings
+from app.core.database import DATABASE_URL
 from app.modules.coins.celery_app import celery_app
 from app.modules.coins.CoinMarketApp_api import CoinMarketClient
 from app.modules.coins.repository import CoinRepository
@@ -10,7 +11,7 @@ from app.modules.coins.services import CoinSyncService
 
 
 async def _run_sync(limit: int, convert: str) -> int:
-    engine = create_async_engine(settings.DATABASE_URL, future=True)
+    engine = create_async_engine(DATABASE_URL, future=True)
     session_maker = async_sessionmaker(bind=engine, class_=AsyncSession, expire_on_commit=False)
 
     client = CoinMarketClient(api_key=settings.COIN_MARKET_CAP)

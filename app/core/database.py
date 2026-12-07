@@ -1,34 +1,26 @@
 from collections.abc import AsyncGenerator
+from pathlib import Path
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-from sqlalchemy.orm import DeclarativeBase
+from sqlmodel import SQLModel
 
-from app.core.config import settings
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
+DB_PATH = BASE_DIR / "database.db"
 
+DATABASE_URL = f"sqlite+aiosqlite:///{DB_PATH}"
 
-class Base(DeclarativeBase):
-    pass
-
-
-engine = create_async_engine(
-    settings.DATABASE_URL,
-    echo=settings.DEBUG,
-    pool_pre_ping=True,
-)
+engine = create_async_engine(DATABASE_URL, echo=True, future=True, pool_pre_ping=True)
 
 async_session_maker = async_sessionmaker(
-    bind=engine,
-    class_=AsyncSession,
-    expire_on_commit=False,
-    autoflush=False,
+    bind=engine, class_=AsyncSession, expire_on_commit=False, autoflush=False
 )
+
+
+async def init_db():
+    async with engine.begin() as conn:
+        await conn.run_sync(SQLModel.metadata.create_all)
 
 
 async def get_async_session() -> AsyncGenerator[AsyncSession, None]:
     async with async_session_maker() as session:
         yield session
-
-
-async def init_db() -> None:
-    async with engine.begin() as connection:
-        await connection.run_sync(Base.metadata.create_all)
