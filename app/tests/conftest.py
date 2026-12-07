@@ -4,8 +4,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 import app.modules.coins.models  # noqa: F401
 import app.modules.users.models  # noqa: F401
-from app.core.database import Base, get_async_session
+from sqlmodel import SQLModel
 from app.main import app as fastapi_app
+from app.core.database import get_async_session
 
 TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
 
@@ -15,7 +16,7 @@ async def db_session():
     engine = create_async_engine(TEST_DATABASE_URL, echo=False)
 
     async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+        await conn.run_sync(SQLModel.metadata.create_all)
 
     session_factory = async_sessionmaker(
         bind=engine,
@@ -28,7 +29,7 @@ async def db_session():
         yield session
 
     async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
+        await conn.run_sync(SQLModel.metadata.drop_all)
 
     await engine.dispose()
 
