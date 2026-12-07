@@ -3,7 +3,6 @@ import asyncio
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.core.config import settings
-
 from app.modules.coins.celery_app import celery_app
 from app.modules.coins.CoinMarketApp_api import CoinMarketClient
 from app.modules.coins.repository import CoinRepository

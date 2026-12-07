@@ -80,9 +80,7 @@ async def test_service_login_wrong_password(db_session):
     await db_session.commit()
 
     with pytest.raises(HTTPException) as exc_info:
-        await service.login(
-            UserLogin(email="wrongpass@example.com", password="WrongPassword123!")
-        )
+        await service.login(UserLogin(email="wrongpass@example.com", password="WrongPassword123!"))
     assert exc_info.value.status_code == 401
 
 
@@ -98,9 +96,7 @@ async def test_service_logout_increments_version_and_revokes_refresh(db_session)
     user.is_active = True
     await db_session.commit()
 
-    tokens = await service.login(
-        UserLogin(email="svc_logout@example.com", password="Password123!")
-    )
+    tokens = await service.login(UserLogin(email="svc_logout@example.com", password="Password123!"))
     await service.logout(user)
     assert user.token_version == 1
 

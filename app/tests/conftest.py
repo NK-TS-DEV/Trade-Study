@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 import app.modules.coins.models  # noqa: F401
 import app.modules.users.models  # noqa: F401
 from app.core.database import Base, get_async_session
-from app.main import app
+from app.main import app as fastapi_app
 
 TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
 
@@ -38,9 +38,9 @@ async def client(db_session: AsyncSession):
     async def _override_get_session():
         yield db_session
 
-    app.dependency_overrides[get_async_session] = _override_get_session
+    fastapi_app.dependency_overrides[get_async_session] = _override_get_session
 
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+    async with AsyncClient(transport=ASGITransport(app=fastapi_app), base_url="http://test") as ac:
         yield ac
 
-    app.dependency_overrides.clear()
+    fastapi_app.dependency_overrides.clear()
