@@ -27,6 +27,7 @@ def _create_token(payload: dict, expires_delta: timedelta) -> str:
         return token.decode("utf-8")
     return str(token)
 
+
 def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
     delta = expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     return _create_token({**data, "type": "access"}, delta)
