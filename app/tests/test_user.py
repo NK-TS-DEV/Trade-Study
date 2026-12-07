@@ -41,4 +41,4 @@ async def test_register_duplicate_email(client: AsyncClient):
     assert first.status_code == 201
 
     second = await client.post("/api/v1/auth/register", json=user_data)
-    assert second.status_code in (400, 409)
+    assert second.status_code == 409

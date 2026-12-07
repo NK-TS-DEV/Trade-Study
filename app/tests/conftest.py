@@ -1,12 +1,12 @@
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlmodel import SQLModel
 
 import app.modules.coins.models  # noqa: F401
 import app.modules.users.models  # noqa: F401
-from sqlmodel import SQLModel
-from app.main import app as fastapi_app
 from app.core.database import get_async_session
+from app.main import app as fastapi_app
 
 TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
 
