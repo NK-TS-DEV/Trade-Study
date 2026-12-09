@@ -30,9 +30,15 @@ async def register_user(
 ):
     service = UserService(session)
     if await service.get_user_by_email(email=user_in.email):
-        raise HTTPException(status_code=400, detail="Email already registered")
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Email already registered",
+        )
     if await service.get_user_by_name(name=user_in.name):
-        raise HTTPException(status_code=400, detail="User name already registered")
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="User name already registered",
+        )
 
     user = await service.register(user_in)
 
