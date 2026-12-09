@@ -18,11 +18,7 @@ class CoinRepository:
         self.session = session
 
     async def list_top(self, limit: int) -> list[Coin]:
-        stmt = (
-            select(Coin)
-            .order_by(Coin.market_cap.desc().nullslast(), Coin.id.asc())
-            .limit(limit)
-        )
+        stmt = select(Coin).order_by(Coin.market_cap.desc().nullslast(), Coin.id.asc()).limit(limit)
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
 
