@@ -6,3 +6,6 @@ db.sqlite3
 .env
 *.db
 *.sqlite3
+
+# personal learning notes
+notes/
