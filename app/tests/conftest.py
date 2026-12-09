@@ -1,20 +1,42 @@
+import os
+
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import pool
+from sqlalchemy.engine import URL, make_url
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 import app.modules.coins.models  # noqa: F401
 import app.modules.users.models  # noqa: F401
+from app.core.config import settings
 from app.core.database import Base, get_async_session
 from app.main import app as fastapi_app
 
-TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
+
+def _build_test_database_url() -> URL:
+    explicit = os.getenv("TEST_DATABASE_URL")
+    if explicit:
+        url = make_url(explicit)
+    else:
+        dev_url = make_url(settings.DATABASE_URL)
+        url = dev_url.set(database=f"{dev_url.database}_test")
+
+    if "test" not in (url.database or ""):
+        raise RuntimeError(
+            f"Тесты запускаются только на БД с 'test' в имени, получено: {url.database!r}"
+        )
+    return url
+
+
+TEST_DATABASE_URL = _build_test_database_url()
 
 
 @pytest_asyncio.fixture(scope="function")
 async def db_session():
-    engine = create_async_engine(TEST_DATABASE_URL, echo=False)
+    engine = create_async_engine(TEST_DATABASE_URL, echo=False, poolclass=pool.NullPool)
 
     async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
 
     session_factory = async_sessionmaker(
