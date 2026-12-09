@@ -27,8 +27,3 @@ async_session_maker = async_sessionmaker(
 async def get_async_session() -> AsyncGenerator[AsyncSession, None]:
     async with async_session_maker() as session:
         yield session
-
-
-async def init_db() -> None:
-    async with engine.begin() as connection:
-        await connection.run_sync(Base.metadata.create_all)
