@@ -85,27 +85,53 @@
 
 ## Запуск
 
+### Перший раз
+
 ```bash
-cp .env.example .env          # заповнити SECRET_KEY, POSTGRES_PASSWORD, MAIL_*, COIN_MARKET_CAP
-docker compose up -d          # Postgres і Redis
-alembic upgrade head          # схема БД (create_all більше не викликається)
-uvicorn app.main:app --reload
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt -r requirements-dev.txt
+[ -f .env ] || cp .env.example .env   
 ```
 
-Якщо база вже створювалась через `create_all`, перша міграція впаде на
-`relation "coins" already exists`. Варіанти:
+Заповни в `.env` секрети: `SECRET_KEY`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `COIN_MARKET_CAP`
+(звідки їх взяти — у коментарях `.env.example`).
 
-* `docker compose down -v` і все з нуля (дані в базі зникнуть);
-* або `alembic stamp head`: позначити поточну схему як актуальну без запуску міграцій.
+```bash
+docker compose up -d                   # Postgres і Redis
+python -m alembic upgrade head         # створює схему БД
+```
 
-### Тести
+### Щоразу
 
-Тести працюють на окремій базі `<POSTGRES_DB>_test` (без `test` у назві conftest відмовиться стартувати).
+У новому терміналі спершу активуй venv — у підказці має з'явитися `(.venv)`.
+
+```bash
+source .venv/bin/activate
+docker compose up -d
+python -m alembic upgrade head         # якщо з'явились нові міграції
+python -m uvicorn app.main:app --reload
+```
+
+### Якщо база створювалась через `create_all`
+
+Перша міграція впаде на `relation "coins" already exists`. Варіанти:
+
+- `docker compose down -v` і все з нуля (дані в базі зникнуть);
+- `python -m alembic stamp head` — позначити поточну схему як актуальну без запуску міграцій.
+
+## Тести
+
+Тести працюють на окремій базі `<POSTGRES_DB>_test`: якщо в назві бази немає `test`, conftest відмовиться стартувати.
 Compose створює лише `POSTGRES_DB`, тож тестову базу треба створити один раз:
 
 ```bash
 docker compose exec db createdb -U postgres trade_study_test
-pytest
 ```
 
-Інший URL можна задати через `TEST_DATABASE_URL`.
+Запуск:
+
+```bash
+python -m pytest
+```
+
