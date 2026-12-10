@@ -80,3 +80,32 @@
 *   `GET /api/notifications` — Історія сповіщень.
 *   `PATCH /api/notifications/{id}/read` — Відмітити як прочитане.
 *   **`WS /ws/notifications`** — **WebSocket-з'єднання** для миттєвих сповіщень.
+
+---
+
+## Запуск
+
+```bash
+cp .env.example .env          # заповнити SECRET_KEY, POSTGRES_PASSWORD, MAIL_*, COIN_MARKET_CAP
+docker compose up -d          # Postgres і Redis
+alembic upgrade head          # схема БД (create_all більше не викликається)
+uvicorn app.main:app --reload
+```
+
+Якщо база вже створювалась через `create_all`, перша міграція впаде на
+`relation "coins" already exists`. Варіанти:
+
+* `docker compose down -v` і все з нуля (дані в базі зникнуть);
+* або `alembic stamp head`: позначити поточну схему як актуальну без запуску міграцій.
+
+### Тести
+
+Тести працюють на окремій базі `<POSTGRES_DB>_test` (без `test` у назві conftest відмовиться стартувати).
+Compose створює лише `POSTGRES_DB`, тож тестову базу треба створити один раз:
+
+```bash
+docker compose exec db createdb -U postgres trade_study_test
+pytest
+```
+
+Інший URL можна задати через `TEST_DATABASE_URL`.
