@@ -3,7 +3,6 @@ from decimal import Decimal
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import col
 
 from app.modules.coins.models import Coin
 
@@ -19,21 +18,17 @@ class CoinRepository:
         self.session = session
 
     async def list_top(self, limit: int) -> list[Coin]:
-        stmt = (
-            select(Coin)
-            .order_by(col(Coin.market_cap).desc().nullslast(), col(Coin.id).asc())
-            .limit(limit)
-        )
+        stmt = select(Coin).order_by(Coin.market_cap.desc().nullslast(), Coin.id.asc()).limit(limit)
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
 
     async def get_by_symbol(self, symbol: str) -> Coin | None:
-        stmt = select(Coin).where(col(Coin.symbol) == symbol.strip().upper())
+        stmt = select(Coin).where(Coin.symbol == symbol.strip().upper())
         return (await self.session.execute(stmt)).scalar_one_or_none()
 
     async def upsert_coin(self, record: dict) -> Coin:
         symbol = record["symbol"].upper()
-        stmt = select(Coin).where(col(Coin.symbol) == symbol)
+        stmt = select(Coin).where(Coin.symbol == symbol)
         coin = (await self.session.execute(stmt)).scalar_one_or_none()
 
         now = record.get("updated_at") or datetime.now(UTC)

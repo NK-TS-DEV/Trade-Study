@@ -80,3 +80,58 @@
 *   `GET /api/notifications` — Історія сповіщень.
 *   `PATCH /api/notifications/{id}/read` — Відмітити як прочитане.
 *   **`WS /ws/notifications`** — **WebSocket-з'єднання** для миттєвих сповіщень.
+
+---
+
+## Запуск
+
+### Перший раз
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt -r requirements-dev.txt
+[ -f .env ] || cp .env.example .env   
+```
+
+Заповни в `.env` секрети: `SECRET_KEY`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `COIN_MARKET_CAP`
+(звідки їх взяти — у коментарях `.env.example`).
+
+```bash
+docker compose up -d                   # Postgres і Redis
+python -m alembic upgrade head         # створює схему БД
+```
+
+### Щоразу
+
+У новому терміналі спершу активуй venv — у підказці має з'явитися `(.venv)`.
+
+```bash
+source .venv/bin/activate
+docker compose up -d
+python -m alembic upgrade head         # якщо з'явились нові міграції
+python -m uvicorn app.main:app --reload
+```
+
+### Якщо база створювалась через `create_all`
+
+Перша міграція впаде на `relation "coins" already exists`. Варіанти:
+
+- `docker compose down -v` і все з нуля (дані в базі зникнуть);
+- `python -m alembic stamp head` — позначити поточну схему як актуальну без запуску міграцій.
+
+## Тести
+
+Тести працюють на окремій базі `<POSTGRES_DB>_test`: якщо в назві бази немає `test`, conftest відмовиться стартувати.
+Compose створює лише `POSTGRES_DB`, тож тестову базу треба створити один раз:
+
+```bash
+docker compose exec db createdb -U postgres trade_study_test
+```
+
+Запуск:
+
+```bash
+python -m pytest
+```
+
