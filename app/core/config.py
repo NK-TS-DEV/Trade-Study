@@ -8,7 +8,7 @@ ENV_PATH = BASE_DIR / ".env"
 
 
 class Settings(BaseSettings):
-    DEBUG: bool = True
+    DEBUG: bool = False
 
     SECRET_KEY: str
     ALGORITHM: str
