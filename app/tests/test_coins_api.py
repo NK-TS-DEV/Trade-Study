@@ -44,7 +44,6 @@ async def auth_headers(client):
 
 @pytest_asyncio.fixture
 async def seeded_coins(db_session):
-    # Монети кладемо напряму через сесію: CMC для цих тестів не потрібен.
     db_session.add_all(
         [
             make_coin(1, "BTC", Decimal("1000")),
@@ -62,7 +61,6 @@ async def test_list_coins_sorted_by_market_cap(client, auth_headers, seeded_coin
 
     assert response.status_code == 200
     symbols = [coin["symbol"] for coin in response.json()]
-    # За market_cap за спаданням, монета без market_cap — в кінці
     assert symbols == ["BTC", "ETH", "XRP", "DOGE"]
 
 

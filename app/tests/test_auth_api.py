@@ -85,19 +85,15 @@ async def test_logout_revokes_access_and_refresh_tokens(client: AsyncClient):
     old_headers = {"Authorization": f"Bearer {tokens['access_token']}"}
     old_refresh = tokens["refresh_token"]
 
-    # До logout токен работает
     me_before = await client.get("/api/v1/users/me", headers=old_headers)
     assert me_before.status_code == 200
 
-    # Делаем logout
     logout_res = await client.post("/api/v1/auth/logout", headers=old_headers)
     assert logout_res.status_code == 200
 
-    # Старый access после logout -> 401
     me_after = await client.get("/api/v1/users/me", headers=old_headers)
     assert me_after.status_code == 401
 
-    # Старый refresh после logout -> 401
     refresh_after = await client.post(
         "/api/v1/auth/refresh",
         json={"refresh_token": old_refresh},
@@ -129,18 +125,15 @@ async def test_change_password_revokes_old_access_and_refresh_tokens(client: Asy
     )
     assert change_res.status_code == 200
 
-    # Старый access после смены пароля -> 401
     me_old = await client.get("/api/v1/users/me", headers=old_headers)
     assert me_old.status_code == 401
 
-    # Старый refresh после смены пароля -> 401
     refresh_old = await client.post(
         "/api/v1/auth/refresh",
         json={"refresh_token": old_refresh},
     )
     assert refresh_old.status_code == 401
 
-    # Новый пароль позволяет залогиниться и получить свежие токены
     new_login = await client.post(
         "/api/v1/auth/login",
         data={"username": "changepass_api@example.com", "password": new_password},

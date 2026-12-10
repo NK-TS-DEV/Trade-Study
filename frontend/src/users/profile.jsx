@@ -169,16 +169,17 @@ export default function Profile() {
           <h2>User Profile</h2>
           <div className="header-actions">
             <button
-              type="button"
-              className="btn btn--primary btn--sm"
-              onClick={() => navigate("/coins")}
+                type="button"
+                className="btn btn--primary btn--sm"
+                disabled
+                title="Coming soon"
             >
               Top 100 Coins
             </button>
             <button
-              type="button"
-              className="btn btn--danger btn--sm"
-              onClick={handleLogout}
+                type="button"
+                className="btn btn--danger btn--sm"
+                onClick={handleLogout}
             >
               Logout
             </button>
@@ -188,8 +189,8 @@ export default function Profile() {
         {pageError && <div className="alert alert--error">{pageError}</div>}
 
         {user && (
-          <div className="info-list">
-            <div className="info-row">
+            <div className="info-list">
+              <div className="info-row">
               <span className="info-label">ID</span>
               <span className="info-value mono">#{user.id}</span>
             </div>

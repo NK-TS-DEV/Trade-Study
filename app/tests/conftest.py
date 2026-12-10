@@ -23,7 +23,7 @@ def _build_test_database_url() -> URL:
 
     if "test" not in (url.database or ""):
         raise RuntimeError(
-            f"Тесты запускаются только на БД с 'test' в имени, получено: {url.database!r}"
+            f"Tests run only on a database with 'test' in its name, got: {url.database!r}"
         )
     return url
 

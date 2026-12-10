@@ -48,7 +48,6 @@ class CoinMarketClient:
                 return payload.get("data", {})
             except (requests.RequestException, RuntimeError, ValueError) as exc:
                 last_error = exc
-                # Пробуем следующий URL (fallback), если он задан
                 continue
 
         raise RuntimeError(f"All market data URLs failed: {last_error}") from last_error
