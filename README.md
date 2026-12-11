@@ -1,82 +1,153 @@
-# Trade&Study — Навчальна Крипто-Платформа
+# Trade&Study — Crypto Learning Platform
 
-**Trade&Study** — це сучасний веб-сервіс, розроблений на FastAPI. Він допомагає трейдерам-початківцям розбиратися в крипторинку за допомогою технічного аналізу, автоматизованих стратегій, розумних сповіщень у реальному часі та інтегрованого штучного інтелекту (AI).
-
----
-
-##  Основний Функціонал
-
-1. **Ринкові дані в реальному часі:** Інтеграція з **Binance API** для отримання актуальних цін, добових максимумів/мінімумів та обсягів торгів.
-2. **Технічні стратегії (Strategy Engine):** Фоновий прорахунок популярних індикаторів (**RSI**, **MACD**) через Celery Worker та генерація торгових сигналів (`BUY` / `SELL` / `HOLD`).
-3. **Розумні сповіщення (WebSockets + Redis):** Миттєві WebSocket-пуші про зміну сигналів стратегій та досягнення користувацьких лімітів цін (Price Alerts).
-4. **AI-Асистент (GPT/Gemini):** Генерація персоналізованих порад та розбору ринкової ситуації для кожної монети.
-5. **Інформаційний фон:** Агрегація актуальних новин криптосвіту з **CryptoPanic API** з автоматичною прив'язкою до конкретних монет.
+**Trade&Study** is a FastAPI web service that helps beginner traders understand the crypto market.
+The long-term goal is technical analysis, automated strategies, real-time notifications and an AI assistant;
+the project is being built step by step.
 
 ---
 
-## Технологічний Стек
+## Status
 
-* **Backend:** FastAPI (Python 3.11+, асинхронність, SQLAlchemy, Uvicorn)
-* **Database:** PostgreSQL (основне сховище даних)
-* **Caching & Real-Time:** Redis (брокер для Celery + Pub/Sub для WebSocket-повідомлень та кешування відповідей AI)
-* **Background Tasks:** Celery + Celery Beat (планувальник для періодичного оновлення цін, розрахунку стратегій та парсингу новин)
-* **AI Integration:** OpenAI API / Gemini API (аналіз ринкових метрик)
-* **External APIs:** Binance API (ціни), NewsAPI / CryptoPanic (новини)
+**Implemented**
 
----
+- **Authentication:** registration, email verification, login with JWT (access + refresh), token refresh,
+  logout and password change with token revocation (`token_version`).
+- **Coins:** top coins from the **CoinMarketCap API** are synced into PostgreSQL by a Celery Beat task;
+  the API reads coins only from the database.
+- **Frontend (React):** registration, login, profile, password change.
 
-##  База Даних (ERD)
+**Planned**
 
-База даних  складається з наступних сутностей:
-
-* **User:** Дані користувачів (id, email, password_hash, активність, дата створення).
-* **Coin:** Актуальна інформація про монети з Binance (тикер, поточна ціна, high/low, добовий обсяг).
-* **Sub_Coin:** Зв'язуюча таблиця для підписок користувачів на актив, яка також містить налаштування кастомних цінових алертів (`target_price`, `alert_condition`, `is_alert_active`).
-* **Strategy:** Лог розрахунків технічного аналізу (RSI, MACD) та сигналів для кожної монети за часовими мітками (історія для графіків).
-* **News:** Агреговані новини, прив'язані до конкретних монет (унікальність за `url`).
-* **Notification:** Історія надісланих користувачеві пушів (зі статусом `is_read`).
+- Atomic coin sync (upsert by `cmc_id`) and Celery tuning
+- `/coins` page on the frontend
+- Secrets via `SecretStr`, config cleanup
+- Binance API, technical strategies (RSI, MACD), price alerts
+- Notifications over WebSockets + Redis Pub/Sub
+- Crypto news (CryptoPanic) and AI advice (OpenAI / Gemini)
 
 ---
 
-## Архітектура Бєкенда (Слой Сервісів / UML)
+## Tech Stack
 
-У проекті реалізовано патерн **Service Layer**. Бізнес-логіка додатка повністю відокремлена від декларативних моделей бази даних,
-що забезпечує високу тестируемость та відповідність принципам SOLID.
-
-*   **UserService:** Реєстрація, авторизація (JWT) та безпека (хешування паролів).
-*   **CoinService:** Отримання списків криптовалют та синхронізація поточних котирувань через Binance API.
-*   **StrategyService:** Математичний движок платформи. Розрахунок `RSI`, `MACD` на основі історичних свічок та винесення торгового вердикту.
-*   **SubCoinService:** Обробка підписок та перевірка поточних цін на пробиття користувацьких лімітів (`check_and_trigger_alerts`).
-*   **NewsService:** Парсинг зовнішніх новин, фільтрація дублікатів.
-*   **NotificationService:** Запис подій у БД та миттєвий пуш у WebSocket-канали через Redis Pub/Sub.
-*   **AIService:** Оркестратор аналітики. Збирає агреговані дані (`Coin`, `Strategy`, `News`), формує промпт для LLM і кешує відповіді у Redis (TTL 15-30 хв).
+* **Backend:** FastAPI, Python 3.14, Uvicorn
+* **Database:** PostgreSQL 16, SQLAlchemy 2.0 (async, asyncpg), Alembic migrations
+* **Background tasks:** Celery + Celery Beat, Redis as broker
+* **Auth:** PyJWT, bcrypt
+* **Email:** fastapi-mail (SMTP)
+* **External APIs:** CoinMarketCap
+* **Frontend:** React + Vite
+* **Quality:** pytest + httpx, ruff, mypy, pre-commit, GitLab CI
 
 ---
 
-##  API Ендпоінти (RESTful & WebSockets)
+## Database
 
-Додаток надає чіткий REST API, задокументований через вбудований Swagger UI (`/docs`). Захищені роути вимагають передачі JWT-токена в заголовку `Authorization`.
+**Current tables**
 
-### Користувачі (`/api/users`)
-*   `POST /api/users/register` — Реєстрація нового користувача.
-*   `POST /api/users/login` — Авторизація користувача (отримання JWT).
-*   `GET /api/users/me` — Отримання профілю.
+* **users:** id, name, email, password hash, `is_active`, `token_version`.
+* **coins:** `cmc_id`, symbol, name, price, 24h change, 24h volume, market cap, source, `updated_at`.
 
-### Криптовалюти (`/api/coins`)
-*   `GET /api/coins` — Список монет з їхніми цінами.
-*   `GET /api/coins/{symbol}` — Детальна інформація про монету (наприклад, `BTC`).
-*   `GET /api/coins/{symbol}/strategy` — Історія індикаторів та сигналів.
-*   `GET /api/coins/{symbol}/news` — Останні новини по монеті.
+The planned full schema (subscriptions, alerts, strategies, news, notifications) is in `ERD.svg`.
 
-### AI Аналітика (`/api/ai`)
-*   `GET /api/ai/advice/{symbol}` — Генерація або отримання з Redis-кешу персоналізованої поради від AI на основі комплексного аналізу.
+---
 
-###  Алерти (`/api/alerts`)
-*   `POST /api/alerts/follow/{symbol}` — Підписатися на монету.
-*   `DELETE /api/alerts/unfollow/{symbol}` — Відписатися від монети.
-*   `POST /api/alerts/price` — Створення цінового алерта (`target_price` та `alert_condition`).
+## Backend Architecture
 
-###  Сповіщення (`/api/notifications`)
-*   `GET /api/notifications` — Історія сповіщень.
-*   `PATCH /api/notifications/{id}/read` — Відмітити як прочитане.
-*   **`WS /ws/notifications`** — **WebSocket-з'єднання** для миттєвих сповіщень.
+The project uses a **Service Layer**: business logic is separated from routers and database models.
+
+* **UserService:** registration, login, JWT issuing and refresh, logout, password change.
+* **CoinRepository:** reading coins from the database (list sorted by market cap, lookup by symbol).
+* **CoinSyncService:** fetching top coins from CoinMarketCap and saving them to the database (called from the Celery task).
+
+The planned services are shown in `UML.svg`.
+
+---
+
+## API
+
+Interactive docs: Swagger UI at `/docs`. Protected routes require `Authorization: Bearer <access_token>`.
+
+### Auth (`/api/v1/auth`)
+* `POST /api/v1/auth/register` — register a new user (sends a verification email).
+* `GET /api/v1/auth/verify-email?token=...` — confirm email.
+* `POST /api/v1/auth/resend-verification` — resend the verification email.
+* `POST /api/v1/auth/login` — log in, returns access and refresh tokens.
+* `POST /api/v1/auth/refresh` — get a new token pair.
+* `POST /api/v1/auth/logout` — log out and revoke all tokens.
+* `POST /api/v1/auth/change-password` — change password and revoke old tokens.
+
+### Users (`/api/v1/users`)
+* `GET /api/v1/users/me` — current user profile.
+
+### Coins (`/api/v1/coins`)
+* `GET /api/v1/coins?limit=100` — coins sorted by market cap (`limit` 1–100).
+* `GET /api/v1/coins/{symbol}` — coin details, case-insensitive (e.g. `btc`).
+
+---
+
+## Getting Started
+
+### First time
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt -r requirements-dev.txt
+[ -f .env ] || cp .env.example .env    # copies only if .env doesn't exist yet
+```
+
+Fill in the secrets in `.env`: `SECRET_KEY`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `COIN_MARKET_CAP`
+(where to get them is described in the comments in `.env.example`).
+
+```bash
+docker compose up -d                   # Postgres and Redis
+python -m alembic upgrade head         # creates the DB schema
+```
+
+### Every time
+
+In a new terminal, activate the venv first — the prompt should show `(.venv)`.
+
+```bash
+source .venv/bin/activate
+docker compose up -d
+python -m alembic upgrade head         # if there are new migrations
+python -m uvicorn app.main:app --reload
+```
+
+### Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev                            # http://localhost:5173
+```
+
+> Don't keep Celery Beat running for long until the coin sync is reworked:
+> syncing every minute quickly uses up the monthly CoinMarketCap API quota.
+
+### If the database was created with `create_all`
+
+The first migration will fail with `relation "coins" already exists`. Options:
+
+- `docker compose down -v` and start from scratch (all data in the DB will be lost);
+- `python -m alembic stamp head` — mark the current schema as up to date without running migrations.
+
+---
+
+## Tests
+
+Tests run against a separate `<POSTGRES_DB>_test` database: if the database name doesn't contain `test`, conftest refuses to start.
+Compose creates only `POSTGRES_DB`, so create the test database once:
+
+```bash
+docker compose exec db createdb -U postgres trade_study_test
+```
+
+Run:
+
+```bash
+python -m pytest
+```
+
+A different test database URL can be set via `TEST_DATABASE_URL`.

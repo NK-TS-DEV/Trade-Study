@@ -1,5 +1,3 @@
-import logging
-
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -32,18 +30,20 @@ async def register_user(
 ):
     service = UserService(session)
     if await service.get_user_by_email(email=user_in.email):
-        raise HTTPException(status_code=400, detail="Email already registered")
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Email already registered",
+        )
     if await service.get_user_by_name(name=user_in.name):
-        raise HTTPException(status_code=400, detail="User name already registered")
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="User name already registered",
+        )
 
     user = await service.register(user_in)
 
     token = create_email_verification_token(user.email)
-
-    try:
-        background_tasks.add_task(send_verification_email, user.email, token)
-    except Exception as e:
-        logging.exception(e)
+    background_tasks.add_task(send_verification_email, user.email, token)
 
     return user
 

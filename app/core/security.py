@@ -13,46 +13,33 @@ def get_password_hash(password: str) -> str:
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return bcrypt.checkpw(plain_password.encode("utf-8"), hashed_password.encode("utf-8"))
+    return bcrypt.checkpw(
+        plain_password.encode("utf-8"),
+        hashed_password.encode("utf-8"),
+    )
+
+
+def _create_token(payload: dict, expires_delta: timedelta) -> str:
+    to_encode = payload.copy()
+    to_encode["exp"] = datetime.now(UTC) + expires_delta
+    token = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+    if isinstance(token, bytes):
+        return token.decode("utf-8")
+    return str(token)
 
 
 def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
-    to_encode = data.copy()
-
-    if expires_delta:
-        expire = datetime.now(UTC) + expires_delta
-    else:
-        expire = datetime.now(UTC) + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
-
-    to_encode.update({"exp": expire, "type": "access"})
-
-    encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
-
-    if isinstance(encoded_jwt, bytes):
-        return encoded_jwt.decode("utf-8")
-
-    return encoded_jwt
+    delta = expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    return _create_token({**data, "type": "access"}, delta)
 
 
 def create_refresh_token(data: dict, expires_delta: timedelta | None = None) -> str:
-    to_encode = data.copy()
-
-    if expires_delta:
-        expire = datetime.now(UTC) + expires_delta
-    else:
-        expire = datetime.now(UTC) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
-
-    to_encode.update({"exp": expire, "type": "refresh"})
-
-    encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
-
-    if isinstance(encoded_jwt, bytes):
-        return encoded_jwt.decode("utf-8")
-    return encoded_jwt
+    delta = expires_delta or timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
+    return _create_token({**data, "type": "refresh"}, delta)
 
 
 def create_email_verification_token(email: str) -> str:
-    expire = datetime.now(UTC) + timedelta(hours=1)
-    to_encode = {"sub": email, "type": "email_verify", "exp": expire}
-    encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
-    return encoded_jwt.decode("utf-8") if isinstance(encoded_jwt, bytes) else encoded_jwt
+    return _create_token(
+        {"sub": email, "type": "email_verify"},
+        timedelta(hours=1),
+    )

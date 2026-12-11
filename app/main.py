@@ -1,7 +1,9 @@
 import sys
-from contextlib import asynccontextmanager
 
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.v1.router import api_router
 
 if sys.platform == "win32":
     try:
@@ -20,24 +22,12 @@ else:
     except ImportError:
         print("Use  common asyncio")
 
-from fastapi import FastAPI
-
-from app.api.v1.router import api_router
-from app.core.database import init_db
-
 origins = [
-    "http://127.0.0.1:8000",
     "http://localhost:5173",
 ]
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    await init_db()
-    yield
-
-
-app = FastAPI(title="Trade&Study", lifespan=lifespan)
+app = FastAPI(title="Trade&Study")
 
 
 app.add_middleware(

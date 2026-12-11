@@ -26,6 +26,8 @@ before_script:
 
 linting-and-types:
   stage: lint
+  tags:
+    - foxminded
   extends: .rules_template
   script:
     - ruff check .
@@ -34,6 +36,17 @@ linting-and-types:
 
 testing:
   stage: test
+  tags:
+    - foxminded
   extends: .rules_template
   script:
     - python -m pytest
+  services:
+    - name: postgres:16
+      alias: postgres
+  variables:
+    POSTGRES_DB: trade_study_test
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: postgres
+    TEST_DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/trade_study_test
+
