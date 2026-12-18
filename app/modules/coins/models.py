@@ -11,8 +11,8 @@ class Coin(Base):
     __tablename__ = "coins"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    cmc_id: Mapped[int | None] = mapped_column(unique=True, nullable=True)
-    symbol: Mapped[str] = mapped_column(String(20), unique=True, index=True)
+    cmc_id: Mapped[int] = mapped_column(unique=True)
+    symbol: Mapped[str] = mapped_column(String(20), index=True)
     name: Mapped[str] = mapped_column(String(100))
 
     price: Mapped[Decimal] = mapped_column(Numeric(20, 8))

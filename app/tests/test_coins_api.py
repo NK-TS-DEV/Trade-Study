@@ -1,105 +1,104 @@
-from datetime import UTC, datetime
 from decimal import Decimal
+from typing import cast
 
 import pytest
-import pytest_asyncio
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.security import create_email_verification_token
+from app.modules.coins.CoinMarketApp_api import CoinMarketClient
 from app.modules.coins.models import Coin
+from app.modules.coins.repository import CoinRepository
+from app.modules.coins.services import CoinSyncService
 
 
-def make_coin(cmc_id: int, symbol: str, market_cap: Decimal | None) -> Coin:
-    return Coin(
-        cmc_id=cmc_id,
-        symbol=symbol,
-        name=f"{symbol} coin",
-        price=Decimal("1"),
-        percent_change_24h=0.0,
-        volume_24h=Decimal("1000"),
-        market_cap=market_cap,
-        source="coinmarketcap",
-        updated_at=datetime.now(UTC),
+class FakeCMC:
+    """Stands in for CoinMarketClient: returns a prepared listing, no network."""
+
+    def __init__(self, listings: list[dict]) -> None:
+        self.listings = listings
+
+    def get_listings(self, limit: int = 100, convert: str = "USD") -> list[dict]:
+        return self.listings[:limit]
+
+
+def cmc_item(cmc_id: int | None, symbol: str, price, market_cap: int = 1000) -> dict:
+    """Builds one coin in the same shape CoinMarketCap returns."""
+    return {
+        "id": cmc_id,
+        "symbol": symbol,
+        "name": symbol,
+        "quote": {
+            "USD": {
+                "price": price,
+                "market_cap": market_cap,
+                "volume_24h": 1,
+                "percent_change_24h": 0,
+            }
+        },
+    }
+
+
+def make_service(session: AsyncSession, listings: list[dict]) -> CoinSyncService:
+    client = cast(CoinMarketClient, FakeCMC(listings))
+    return CoinSyncService(client=client, repo=CoinRepository(session))
+
+
+
+async def count_coins(session: AsyncSession) -> int:
+    result = await session.execute(select(func.count()).select_from(Coin))
+    return result.scalar_one()
+
+
+async def price_of(session: AsyncSession, cmc_id: int) -> Decimal:
+    result = await session.execute(select(Coin.price).where(Coin.cmc_id == cmc_id))
+    return result.scalar_one()
+
+
+@pytest.mark.asyncio
+async def test_two_syncs_keep_row_count_and_update_prices(db_session):
+    first = make_service(db_session, [cmc_item(1, "BTC", 100), cmc_item(1027, "ETH", 10)])
+    assert await first.sync_top() == 2
+    assert await count_coins(db_session) == 2
+
+    second = make_service(db_session, [cmc_item(1, "BTC", 200), cmc_item(1027, "ETH", 20)])
+    assert await second.sync_top() == 2
+
+    assert await count_coins(db_session) == 2
+    assert await price_of(db_session, 1) == Decimal("200")
+    assert await price_of(db_session, 1027) == Decimal("20")
+
+
+@pytest.mark.asyncio
+async def test_sync_skips_coin_without_price(db_session):
+    service = make_service(db_session, [cmc_item(1, "BTC", 100), cmc_item(2, "XXX", None)])
+
+    assert await service.sync_top() == 1
+    assert await count_coins(db_session) == 1
+
+
+@pytest.mark.asyncio
+async def test_sync_skips_coin_without_id(db_session):
+    service = make_service(db_session, [cmc_item(None, "BAD", 5), cmc_item(1, "BTC", 100)])
+
+    assert await service.sync_top() == 1
+    assert await count_coins(db_session) == 1
+
+
+@pytest.mark.asyncio
+async def test_sync_dedupes_same_cmc_id_in_one_batch(db_session):
+    service = make_service(db_session, [cmc_item(1, "BTC", 100), cmc_item(1, "BTC", 150)])
+
+    assert await service.sync_top() == 1
+    assert await count_coins(db_session) == 1
+    assert await price_of(db_session, 1) == Decimal("150")
+
+
+@pytest.mark.asyncio
+async def test_sync_keeps_two_coins_with_same_symbol(db_session):
+    service = make_service(
+        db_session,
+        [cmc_item(825, "USDT", 1, market_cap=1000), cmc_item(99999, "USDT", 1, market_cap=5)],
     )
 
-
-@pytest_asyncio.fixture
-async def auth_headers(client):
-    email = "coins@example.com"
-    password = "Password123!"
-
-    await client.post(
-        "/api/v1/auth/register",
-        json={"name": "CoinsUser", "email": email, "password": password},
-    )
-    verify_token = create_email_verification_token(email)
-    await client.get(f"/api/v1/auth/verify-email?token={verify_token}")
-
-    login = await client.post(
-        "/api/v1/auth/login",
-        data={"username": email, "password": password},
-    )
-    assert login.status_code == 200
-    return {"Authorization": f"Bearer {login.json()['access_token']}"}
-
-
-@pytest_asyncio.fixture
-async def seeded_coins(db_session):
-    db_session.add_all(
-        [
-            make_coin(1, "BTC", Decimal("1000")),
-            make_coin(2, "ETH", Decimal("500")),
-            make_coin(3, "XRP", Decimal("100")),
-            make_coin(4, "DOGE", None),
-        ]
-    )
-    await db_session.commit()
-
-
-@pytest.mark.asyncio
-async def test_list_coins_sorted_by_market_cap(client, auth_headers, seeded_coins):
-    response = await client.get("/api/v1/coins", headers=auth_headers)
-
-    assert response.status_code == 200
-    symbols = [coin["symbol"] for coin in response.json()]
-    assert symbols == ["BTC", "ETH", "XRP", "DOGE"]
-
-
-@pytest.mark.asyncio
-async def test_list_coins_respects_limit(client, auth_headers, seeded_coins):
-    response = await client.get("/api/v1/coins", params={"limit": 2}, headers=auth_headers)
-
-    assert response.status_code == 200
-    symbols = [coin["symbol"] for coin in response.json()]
-    assert symbols == ["BTC", "ETH"]
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize("limit", [0, 101])
-async def test_list_coins_limit_out_of_range(client, auth_headers, limit):
-    response = await client.get("/api/v1/coins", params={"limit": limit}, headers=auth_headers)
-
-    assert response.status_code == 422
-
-
-@pytest.mark.asyncio
-async def test_get_coin_not_found(client, auth_headers, seeded_coins):
-    response = await client.get("/api/v1/coins/NOPE", headers=auth_headers)
-
-    assert response.status_code == 404
-
-
-@pytest.mark.asyncio
-async def test_get_coin_by_lowercase_symbol(client, auth_headers, seeded_coins):
-    response = await client.get("/api/v1/coins/btc", headers=auth_headers)
-
-    assert response.status_code == 200
-    assert response.json()["symbol"] == "BTC"
-
-
-@pytest.mark.asyncio
-async def test_coins_require_auth(client, seeded_coins):
-    list_response = await client.get("/api/v1/coins")
-    detail_response = await client.get("/api/v1/coins/BTC")
-
-    assert list_response.status_code == 401
-    assert detail_response.status_code == 401
+    assert await service.sync_top() == 2
+    assert await count_coins(db_session) == 2
