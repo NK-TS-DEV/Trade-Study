@@ -43,7 +43,6 @@ def make_service(session: AsyncSession, listings: list[dict]) -> CoinSyncService
     return CoinSyncService(client=client, repo=CoinRepository(session))
 
 
-
 async def count_coins(session: AsyncSession) -> int:
     result = await session.execute(select(func.count()).select_from(Coin))
     return result.scalar_one()
