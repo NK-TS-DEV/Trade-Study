@@ -10,6 +10,7 @@ import app.modules.coins.models  # noqa: F401
 import app.modules.users.models  # noqa: F401
 from app.core.config import settings
 from app.core.database import Base, get_async_session
+from app.core.security import create_email_verification_token
 from app.main import app as fastapi_app
 
 
@@ -66,3 +67,23 @@ async def client(db_session: AsyncSession):
         yield ac
 
     fastapi_app.dependency_overrides.clear()
+
+
+@pytest_asyncio.fixture
+async def auth_headers(client):
+    email = "coins@example.com"
+    password = "Password123!"
+
+    await client.post(
+        "/api/v1/auth/register",
+        json={"name": "CoinsUser", "email": email, "password": password},
+    )
+    verify_token = create_email_verification_token(email)
+    await client.get(f"/api/v1/auth/verify-email?token={verify_token}")
+
+    login = await client.post(
+        "/api/v1/auth/login",
+        data={"username": email, "password": password},
+    )
+    assert login.status_code == 200
+    return {"Authorization": f"Bearer {login.json()['access_token']}"}
