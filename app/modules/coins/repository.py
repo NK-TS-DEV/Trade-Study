@@ -1,16 +1,20 @@
-from decimal import Decimal
-
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.coins.models import Coin
 
+MAX_QUERY_PARAMS = 32767
 
-def _to_decimal(val) -> Decimal | None:
-    if val is None:
-        return None
-    return Decimal(str(val))
+_UPSERT_COLUMNS = (
+    "symbol",
+    "name",
+    "price",
+    "percent_change_24h",
+    "volume_24h",
+    "market_cap",
+    "updated_at",
+)
 
 
 class CoinRepository:
@@ -34,19 +38,17 @@ class CoinRepository:
     async def upsert_many(self, rows: list[dict]) -> int:
         if not rows:
             return 0
-        stmt = insert(Coin).values(rows)
-        stmt = stmt.on_conflict_do_update(
-            index_elements=[Coin.cmc_id],
-            set_={
-                "price": stmt.excluded.price,
-                "symbol": stmt.excluded.symbol,
-                "name": stmt.excluded.name,
-                "percent_change_24h": stmt.excluded.percent_change_24h,
-                "volume_24h": stmt.excluded.volume_24h,
-                "market_cap": stmt.excluded.market_cap,
-                "updated_at": stmt.excluded.updated_at,
-            },
-        )
-        await self.session.execute(stmt)
+
+        batch_size = MAX_QUERY_PARAMS // len(rows[0])
+
+        for start in range(0, len(rows), batch_size):
+            batch = rows[start : start + batch_size]
+            stmt = insert(Coin).values(batch)
+            stmt = stmt.on_conflict_do_update(
+                index_elements=[Coin.cmc_id],
+                set_={col: stmt.excluded[col] for col in _UPSERT_COLUMNS},
+            )
+            await self.session.execute(stmt)
+
         await self.session.commit()
         return len(rows)

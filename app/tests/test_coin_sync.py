@@ -105,3 +105,13 @@ async def test_sync_keeps_two_coins_with_same_symbol(db_session, client, auth_he
     response = await client.get("/api/v1/coins/usdt", headers=auth_headers)
     assert response.status_code == 200
     assert response.json()["cmc_id"] == 825
+
+
+@pytest.mark.asyncio
+async def test_sync_handles_listing_above_asyncpg_param_limit(db_session):
+    total = 5000  # 5000 × 9 колонок = 45000 параметров, лимит asyncpg 32767
+    listings = [cmc_item(i, f"C{i}", 1, market_cap=i) for i in range(1, total + 1)]
+    service = make_service(db_session, listings)
+
+    assert await service.sync_top(limit=total) == total
+    assert await count_coins(db_session) == total
