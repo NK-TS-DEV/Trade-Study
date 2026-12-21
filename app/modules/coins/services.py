@@ -1,7 +1,8 @@
 from datetime import UTC, datetime
 
 from app.modules.coins.CoinMarketApp_api import CoinMarketClient
-from app.modules.coins.repository import CoinRepository, _to_decimal
+from app.modules.coins.repository import CoinRepository
+from app.modules.coins.utils import to_decimal
 
 
 def _format_coin(coin_obj: dict, symbol: str, convert: str = "USD") -> dict:
@@ -10,10 +11,10 @@ def _format_coin(coin_obj: dict, symbol: str, convert: str = "USD") -> dict:
         "cmc_id": coin_obj.get("id"),
         "symbol": symbol,
         "name": coin_obj.get("name", symbol),
-        "price": _to_decimal(quote.get("price")),
+        "price": to_decimal(quote.get("price")),
         "percent_change_24h": quote.get("percent_change_24h"),
-        "volume_24h": _to_decimal(quote.get("volume_24h")),
-        "market_cap": _to_decimal(quote.get("market_cap")),
+        "volume_24h": to_decimal(quote.get("volume_24h")),
+        "market_cap": to_decimal(quote.get("market_cap")),
         "source": "coinmarketcap",
         "updated_at": datetime.now(UTC),
     }
