@@ -4,7 +4,6 @@ from decimal import Decimal
 import pytest
 import pytest_asyncio
 
-from app.core.security import create_email_verification_token
 from app.modules.coins.models import Coin
 
 
@@ -20,26 +19,6 @@ def make_coin(cmc_id: int, symbol: str, market_cap: Decimal | None) -> Coin:
         source="coinmarketcap",
         updated_at=datetime.now(UTC),
     )
-
-
-@pytest_asyncio.fixture
-async def auth_headers(client):
-    email = "coins@example.com"
-    password = "Password123!"
-
-    await client.post(
-        "/api/v1/auth/register",
-        json={"name": "CoinsUser", "email": email, "password": password},
-    )
-    verify_token = create_email_verification_token(email)
-    await client.get(f"/api/v1/auth/verify-email?token={verify_token}")
-
-    login = await client.post(
-        "/api/v1/auth/login",
-        data={"username": email, "password": password},
-    )
-    assert login.status_code == 200
-    return {"Authorization": f"Bearer {login.json()['access_token']}"}
 
 
 @pytest_asyncio.fixture
@@ -94,6 +73,23 @@ async def test_get_coin_by_lowercase_symbol(client, auth_headers, seeded_coins):
 
     assert response.status_code == 200
     assert response.json()["symbol"] == "BTC"
+
+
+@pytest.mark.asyncio
+async def test_get_coin_by_symbol_picks_top_market_cap(client, db_session, auth_headers):
+    # The smaller coin is inserted first, so "first row wins" would fail this test.
+    db_session.add_all(
+        [
+            make_coin(99999, "USDT", Decimal("5")),
+            make_coin(825, "USDT", Decimal("1000")),
+        ]
+    )
+    await db_session.commit()
+
+    response = await client.get("/api/v1/coins/usdt", headers=auth_headers)
+
+    assert response.status_code == 200
+    assert response.json()["cmc_id"] == 825
 
 
 @pytest.mark.asyncio
