@@ -22,7 +22,7 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 def _create_token(payload: dict, expires_delta: timedelta) -> str:
     to_encode = payload.copy()
     to_encode["exp"] = datetime.now(UTC) + expires_delta
-    token = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+    token = jwt.encode(to_encode,settings.SECRET_KEY.get_secret_value(), algorithm=settings.ALGORITHM)
     if isinstance(token, bytes):
         return token.decode("utf-8")
     return str(token)
