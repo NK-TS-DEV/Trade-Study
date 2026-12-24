@@ -13,7 +13,7 @@ async def _run_sync(limit: int, convert: str) -> int:
     engine = create_async_engine(settings.DATABASE_URL, future=True)
     session_maker = async_sessionmaker(bind=engine, class_=AsyncSession, expire_on_commit=False)
 
-    client = CoinMarketClient(api_key=settings.COIN_MARKET_CAP.get_secret_value())
+    client = CoinMarketClient(api_key=settings.COIN_MARKET_CAP)
     try:
         async with session_maker() as session:
             repo = CoinRepository(session=session)

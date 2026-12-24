@@ -59,7 +59,7 @@ async def test_service_login_token_payload_has_ver_and_no_email(db_session):
     token = await service.login(UserLogin(email="payload@example.com", password="Password123!"))
     decoded = jwt.decode(
         token.access_token,
-        settings.SECRET_KEY.get_secret_value(),
+        settings.SECRET_KEY,
         algorithms=[settings.ALGORITHM],
     )
     assert decoded["sub"] == str(user.id)

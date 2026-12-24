@@ -24,7 +24,7 @@ async def get_current_user(
     try:
         payload = jwt.decode(
             token,
-            settings.SECRET_KEY.get_secret_value(),
+            settings.SECRET_KEY,
             algorithms=[settings.ALGORITHM],
         )
     except jwt.PyJWTError:
